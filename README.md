@@ -35,7 +35,7 @@ app/src/main/java/com/example/
 ## متطلبات البناء وإنشاء ملف APK / Building & Generating APK
 
 ### 1. المتطلبات الأساسية
-- **Android Studio** (Meerkat / Narwhal أو أحدث) أو **JDK 17+** مع **Gradle 9.3.1**.
+- **Android Studio** (Meerkat / Narwhal أو أحدث) أو **JDK 21+** (مطلوب لتوافق Android SDK 36 وRobolectric) مع **Gradle 9.3.1**.
 - نظام Android SDK (`compileSdk = 36`, `minSdk = 24`, `targetSdk = 36`).
 
 ### 2. إعداد مفتاح التصحيح (عند الاستنساخ من GitHub)
