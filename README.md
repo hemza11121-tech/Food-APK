@@ -46,9 +46,9 @@ keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddeb
 ```
 
 ### 3. إنشاء ملف التثبيت APK
-من سطر الأوامر:
+من سطر الأوامر (باستخدام Gradle Wrapper المضمّن):
 ```bash
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 سيتم إنشاء ملف التثبيت في المسار:
 ```text
@@ -58,14 +58,14 @@ app/build/outputs/apk/debug/app-debug.apk
 `Build > Build App Bundle(s) / APK(s) > Build APK(s)`
 
 ### 4. بناء نسخة الإصدار الموقّعة (Release APK)
-اضبط متغيرات البيئة التالية ثم شغّل `gradle :app:assembleRelease`:
+اضبط متغيرات البيئة التالية ثم شغّل `./gradlew :app:assembleRelease`:
 - `KEYSTORE_PATH`: مسار ملف مفتاح التوقيع (`.jks`)
 - `STORE_PASSWORD`: كلمة مرور المخزن
 - `KEY_PASSWORD`: كلمة مرور المفتاح (`keyAlias = "upload"`)
 
 ### 5. تشغيل الاختبارات
 ```bash
-gradle :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 ```
 
 ---
