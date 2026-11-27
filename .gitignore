@@ -1,0 +1,35 @@
+# Gradle & Kotlin caches
+*.iml
+.gradle/
+.kotlin/
+**/build/
+.build-outputs/
+
+# IDE files
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.navigation/
+.DS_Store
+
+# Native / captures / profiling
+/captures
+.externalNativeBuild
+.cxx
+*.hprof
+
+# Local environment, secrets & signing keystores
+local.properties
+.env
+debug.keystore
+*.jks
+*.keystore
+
+# Build artifacts (APKs / App Bundles)
+*.apk
+*.ap_
+*.aab
+app/release/

@@ -1,0 +1,136 @@
+<resources>
+    <string name="app_name">Chess Vision</string>
+    <string name="accessibility_service_label">Chess Board Analyzer</string>
+    <string name="accessibility_service_description">Continuously reads on-screen chess boards via Accessibility tree or screen capture to analyze piece positions and display the best move as a visual overlay.</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_analyzer">Analyzer Lab</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">Smart Chess Vision</string>
+    <string name="hero_subtitle">Continuous Accessibility Reading • Stockfish &amp; Lichess API</string>
+    <string name="status_active">Service active in background</string>
+    <string name="status_paused">Service paused</string>
+    <string name="status_ready">Ready to start</string>
+    <string name="status_setup_required">Permissions required</string>
+
+    <!-- Permissions & Compatibility Checklist -->
+    <string name="permissions_section_title">Runtime Permissions &amp; Compatibility</string>
+    <string name="perm_accessibility_title">Accessibility Service</string>
+    <string name="perm_accessibility_desc">Required to continuously read chess piece locations and board coordinates from the screen.</string>
+    <string name="perm_overlay_title">Display Over Apps (Overlay)</string>
+    <string name="perm_overlay_desc">Draws the suggested move arrow and floating evaluation bar above chess apps.</string>
+    <string name="perm_notifications_title">Notifications (Android 13+)</string>
+    <string name="perm_notifications_desc">Required to keep the background service running and show quick controls.</string>
+    <string name="state_granted">Enabled</string>
+    <string name="state_missing">Disabled</string>
+    <string name="action_enable">Enable</string>
+
+    <!-- Service Controls -->
+    <string name="btn_start_service">Start Background &amp; Overlay</string>
+    <string name="btn_stop_service">Stop Service</string>
+    <string name="btn_analyze_now">Analyze Now</string>
+    <string name="btn_toggle_overlay_demo">Preview Visual Overlay</string>
+
+    <!-- Live Analysis Card -->
+    <string name="live_analysis_title">Latest Board Analysis</string>
+    <string name="best_move_label">Best Move</string>
+    <string name="evaluation_label">Evaluation</string>
+    <string name="engine_label">Engine</string>
+    <string name="continuation_label">Suggested Line</string>
+    <string name="fen_label">FEN String</string>
+    <string name="source_app_label">Detected Source</string>
+    <string name="pieces_count_format">%1$s • %2$d pieces</string>
+    <string name="no_move_yet">Waiting for a chess board on screen...</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Chess Analysis Service</string>
+    <string name="notif_channel_desc">Persistent notification for background chess reading and visual overlay</string>
+    <string name="notif_title">Chess Vision running in background</string>
+    <string name="notif_content_idle">Monitoring screen via Accessibility Service</string>
+    <string name="notif_best_move_summary">Best: %1$s • Eval: %2$s</string>
+    <string name="notif_action_analyze">Analyze</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="notif_action_toggle_arrow">Toggle Arrow</string>
+
+    <!-- Analyzer & Simulator Screen -->
+    <string name="analyzer_title">Interactive Analyzer Lab</string>
+    <string name="analyzer_subtitle">Test live external chess engine API calls and calibrate board orientation</string>
+    <string name="turn_white">Turn: White</string>
+    <string name="turn_black">Turn: Black</string>
+    <string name="orientation_white">Bottom: White</string>
+    <string name="orientation_black">Bottom: Black</string>
+    <string name="btn_reset_board">Start Position</string>
+    <string name="btn_load_tactical">Tactical Setup</string>
+    <string name="btn_flip_board">Flip Board</string>
+    <string name="btn_run_api">Get Best Move (API)</string>
+    <string name="btn_apply_best">Apply Move</string>
+    <string name="tap_piece_hint">Tap a piece then a target square to move it, or send the current board to the API.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Engine &amp; System Settings</string>
+    <string name="language_section_title">App Language</string>
+    <string name="language_section_subtitle">Switch the entire interface and overlay language instantly</string>
+    <string name="engine_provider_title">Chess Engine Provider (API)</string>
+    <string name="engine_stockfish">Stockfish Online API (Recommended)</string>
+    <string name="engine_lichess">Lichess Cloud Eval API</string>
+    <string name="search_depth_title">Search Depth</string>
+    <string name="scan_interval_title">Auto-Scan Interval</string>
+    <string name="overlay_opacity_title">Visual Overlay Opacity</string>
+    <string name="auto_scan_title">Continuous auto-analysis on screen changes</string>
+    <string name="use_screenshot_fallback_title">Use screen capture (Android 11+) when accessibility labels are unavailable</string>
+    <string name="side_preference_title">Player Side Preference</string>
+    <string name="side_auto">Auto</string>
+    <string name="side_white">Always White</string>
+    <string name="side_black">Always Black</string>
+    <string name="method_accessibility">Accessibility Tree</string>
+    <string name="method_screenshot">Screen Capture</string>
+    <string name="method_simulator">Interactive Board Lab</string>
+    <string name="compat_info_title">System Compatibility</string>
+    <string name="compat_android_version">Android Version</string>
+    <string name="compat_fgs_type">Background Service Type</string>
+    <string name="compat_fgs_special_use">specialUse (Android 14+ Compliant)</string>
+    <string name="compat_fgs_standard">Foreground Service</string>
+    <string name="compat_overlay_layer">Overlay Layer</string>
+    <string name="compat_overlay_value">TYPE_ACCESSIBILITY_OVERLAY + Pass-Through</string>
+    <string name="compat_screenshot_capture">Accessibility Screenshot</string>
+    <string name="compat_screenshot_supported">Supported (takeScreenshot API 30+)</string>
+    <string name="compat_screenshot_unsupported">Accessibility Tree Only (API &lt; 30)</string>
+
+    <!-- Live Status & Errors -->
+    <string name="status_waiting_service">Waiting for service to start</string>
+    <string name="status_service_running">Background service active and ready to read</string>
+    <string name="status_service_stopped">Background service and overlay stopped</string>
+    <string name="status_a11y_connected">Accessibility service connected and monitoring screen</string>
+    <string name="status_a11y_interrupted">Accessibility service temporarily interrupted</string>
+    <string name="status_no_board_detected">No clear chess board detected on screen</string>
+    <string name="status_board_detected_analyzing">Board detected • Querying engine...</string>
+    <string name="status_querying_engine">Analyzing position via %1$s...</string>
+    <string name="status_best_move_found">Best move: %1$s (%2$s)</string>
+    <string name="status_api_error">Failed to reach chess engine API</string>
+    <string name="err_overlay_permission_required">Please enable Display Over Apps or Accessibility Service first</string>
+    <string name="err_stockfish_failed">Stockfish engine could not evaluate this position</string>
+    <string name="err_engine_no_move">Engine did not return a valid move</string>
+    <string name="err_invalid_move_format">Unknown move format: %1$s</string>
+    <string name="err_lichess_unavailable">Position not cached in Lichess Cloud</string>
+    <string name="err_lichess_no_move">Lichess did not return a valid move</string>
+    <string name="err_engine_connection">Failed to connect to external chess engine</string>
+
+    <!-- Overlay HUD -->
+    <string name="overlay_ready">Ready</string>
+    <string name="overlay_cd_analyze">Analyze</string>
+    <string name="overlay_cd_toggle_arrow">Toggle Arrow</string>
+    <string name="overlay_cd_flip_side">Switch Turn</string>
+    <string name="overlay_cd_close">Close</string>
+
+    <!-- Move History & Evaluation Bar -->
+    <string name="move_history_title">Move History</string>
+    <string name="move_history_empty">No moves played yet. Tap pieces or apply the engine move.</string>
+    <string name="move_history_count">%1$d moves</string>
+    <string name="btn_undo_move">Step Back</string>
+    <string name="btn_redo_move">Step Forward</string>
+    <string name="btn_jump_start">Initial State</string>
+    <string name="eval_bar_label">Advantage</string>
+</resources>

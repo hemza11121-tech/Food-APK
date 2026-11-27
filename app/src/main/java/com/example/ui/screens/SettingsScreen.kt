@@ -1,0 +1,398 @@
+package com.example.ui.screens
+
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.chess.AppLanguage
+import com.example.chess.EngineProvider
+import com.example.chess.SidePreference
+import com.example.data.UserSettings
+import com.example.ui.theme.EmeraldBright
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.ObsidianCardBorder
+import com.example.ui.theme.ObsidianSurface
+import com.example.ui.theme.ObsidianSurfaceVariant
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    settings: UserSettings,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onEngineChange: (EngineProvider) -> Unit,
+    onDepthChange: (Int) -> Unit,
+    onAutoScanChange: (Boolean) -> Unit,
+    onScanIntervalChange: (Long) -> Unit,
+    onOverlayOpacityChange: (Float) -> Unit,
+    onScreenshotFallbackChange: (Boolean) -> Unit,
+    onSidePreferenceChange: (SidePreference) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 640.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary
+            )
+
+            // Multilingual Language Switcher Card
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = EmeraldBright
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.language_section_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = stringResource(R.string.language_section_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        AppLanguage.entries.forEach { language ->
+                            val selected = settings.appLanguage == language
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onLanguageChange(language) },
+                                label = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = language.shortCode,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) EmeraldBright else TextSecondary,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(
+                                                    if (selected) EmeraldContainer else ObsidianSurfaceVariant
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                        Text(text = language.nativeName)
+                                    }
+                                },
+                                leadingIcon = if (selected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = EmeraldBright,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = EmeraldContainer.copy(alpha = 0.55f),
+                                    selectedLabelColor = TextPrimary
+                                ),
+                                modifier = Modifier.testTag("chip_lang_${language.tag}")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Engine Provider Selection
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.engine_provider_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+
+                    EngineProvider.entries.forEach { provider ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onEngineChange(provider) }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = settings.engineProvider == provider,
+                                onClick = { onEngineChange(provider) },
+                                modifier = Modifier.testTag("radio_${provider.name}")
+                            )
+                            Text(
+                                text = when (provider) {
+                                    EngineProvider.STOCKFISH_ONLINE -> stringResource(R.string.engine_stockfish)
+                                    EngineProvider.LICHESS_CLOUD -> stringResource(R.string.engine_lichess)
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "${stringResource(R.string.search_depth_title)}: ${settings.searchDepth}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = EmeraldBright
+                    )
+                    Slider(
+                        value = settings.searchDepth.toFloat().coerceIn(6f, 15f),
+                        onValueChange = { onDepthChange(it.roundToInt()) },
+                        valueRange = 6f..15f,
+                        steps = 8,
+                        modifier = Modifier.testTag("slider_depth")
+                    )
+                }
+            }
+
+            // Screen Scanning & Side Preferences
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auto_scan_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = settings.autoScanEnabled,
+                            onCheckedChange = onAutoScanChange,
+                            modifier = Modifier.testTag("switch_auto_scan")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.use_screenshot_fallback_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = settings.useScreenshotFallback,
+                            onCheckedChange = onScreenshotFallbackChange,
+                            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
+                            modifier = Modifier.testTag("switch_screenshot_fallback")
+                        )
+                    }
+
+                    Text(
+                        text = "${stringResource(R.string.scan_interval_title)}: ${settings.scanIntervalMs} ms",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                    Slider(
+                        value = settings.scanIntervalMs.toFloat().coerceIn(700f, 4000f),
+                        onValueChange = { onScanIntervalChange((it / 100f).roundToInt() * 100L) },
+                        valueRange = 700f..4000f,
+                        modifier = Modifier.testTag("slider_scan_interval")
+                    )
+
+                    Text(
+                        text = "${stringResource(R.string.overlay_opacity_title)}: ${(settings.overlayOpacity * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                    Slider(
+                        value = settings.overlayOpacity.coerceIn(0.40f, 1.0f),
+                        onValueChange = onOverlayOpacityChange,
+                        valueRange = 0.40f..1.0f,
+                        modifier = Modifier.testTag("slider_opacity")
+                    )
+
+                    Text(
+                        text = stringResource(R.string.side_preference_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SidePreference.entries.forEach { side ->
+                            FilterChip(
+                                selected = settings.sidePreference == side,
+                                onClick = { onSidePreferenceChange(side) },
+                                label = { Text(stringResource(side.labelRes)) },
+                                modifier = Modifier.testTag("chip_side_${side.name}")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Modern Android Compatibility Diagnostics
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.compat_info_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoldAccent
+                    )
+                    CompatRow(
+                        stringResource(R.string.compat_android_version),
+                        "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                    )
+                    CompatRow(
+                        stringResource(R.string.compat_fgs_type),
+                        stringResource(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                R.string.compat_fgs_special_use
+                            } else {
+                                R.string.compat_fgs_standard
+                            }
+                        )
+                    )
+                    CompatRow(
+                        stringResource(R.string.compat_overlay_layer),
+                        stringResource(R.string.compat_overlay_value)
+                    )
+                    CompatRow(
+                        stringResource(R.string.compat_screenshot_capture),
+                        stringResource(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                R.string.compat_screenshot_supported
+                            } else {
+                                R.string.compat_screenshot_unsupported
+                            }
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun CompatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary
+        )
+    }
+}

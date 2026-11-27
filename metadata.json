@@ -1,0 +1,6 @@
+{
+  "name": "كاشف الشطرنج",
+  "description": "تطبيق أندرويد يعمل في الخلفية باستخدام خدمة الوصول لقراءة رقعة الشطرنج من الشاشة، وتحليل الوضع عبر محرك شطرنج خارجي API، وعرض أفضل نقلة كتراكب مرئي متوافق مع إصدارات أندرويد الحديثة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

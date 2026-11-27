@@ -1,0 +1,136 @@
+<resources>
+    <string name="app_name">Chess Vision</string>
+    <string name="accessibility_service_label">棋盘分析器</string>
+    <string name="accessibility_service_description">通过无障碍服务或屏幕截图持续读取屏幕上的国际象棋棋盘，分析棋子位置并通过悬浮层显示最佳走法。</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">控制台</string>
+    <string name="nav_analyzer">分析实验室</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">智能象棋透视</string>
+    <string name="hero_subtitle">无障碍实时读取 • Stockfish 与 Lichess API</string>
+    <string name="status_active">后台服务运行中</string>
+    <string name="status_paused">服务已暂停</string>
+    <string name="status_ready">准备就绪</string>
+    <string name="status_setup_required">需要开启权限</string>
+
+    <!-- Permissions & Compatibility Checklist -->
+    <string name="permissions_section_title">运行权限与系统兼容性</string>
+    <string name="perm_accessibility_title">无障碍服务 (Accessibility)</string>
+    <string name="perm_accessibility_desc">用于持续读取屏幕上的棋子位置和棋盘坐标。</string>
+    <string name="perm_overlay_title">悬浮窗权限 (Overlay)</string>
+    <string name="perm_overlay_desc">用于在象棋应用上方绘制最佳走法箭头和评估浮窗。</string>
+    <string name="perm_notifications_title">通知权限 (Android 13+)</string>
+    <string name="perm_notifications_desc">用于保持后台服务运行并显示快捷控制栏。</string>
+    <string name="state_granted">已开启</string>
+    <string name="state_missing">未开启</string>
+    <string name="action_enable">开启</string>
+
+    <!-- Service Controls -->
+    <string name="btn_start_service">启动后台与悬浮层</string>
+    <string name="btn_stop_service">停止服务</string>
+    <string name="btn_analyze_now">立即分析屏幕</string>
+    <string name="btn_toggle_overlay_demo">预览悬浮层</string>
+
+    <!-- Live Analysis Card -->
+    <string name="live_analysis_title">最新棋局分析</string>
+    <string name="best_move_label">最佳走法</string>
+    <string name="evaluation_label">局面评估</string>
+    <string name="engine_label">引擎</string>
+    <string name="continuation_label">推荐变化</string>
+    <string name="fen_label">FEN 编码</string>
+    <string name="source_app_label">识别来源</string>
+    <string name="pieces_count_format">%1$s • %2$d 枚棋子</string>
+    <string name="no_move_yet">等待识别屏幕上的棋盘...</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">象棋分析服务</string>
+    <string name="notif_channel_desc">用于后台棋盘读取和悬浮显示的常驻通知</string>
+    <string name="notif_title">国际象棋助手正在后台运行</string>
+    <string name="notif_content_idle">正通过无障碍服务监测屏幕</string>
+    <string name="notif_best_move_summary">推荐: %1$s • 评分: %2$s</string>
+    <string name="notif_action_analyze">立即分析</string>
+    <string name="notif_action_stop">停止</string>
+    <string name="notif_action_toggle_arrow">显示/隐藏箭头</string>
+
+    <!-- Analyzer & Simulator Screen -->
+    <string name="analyzer_title">交互式分析实验室</string>
+    <string name="analyzer_subtitle">实时测试外部国际象棋引擎 API 并校准棋盘方向</string>
+    <string name="turn_white">轮到: 白方</string>
+    <string name="turn_black">轮到: 黑方</string>
+    <string name="orientation_white">底部: 白方</string>
+    <string name="orientation_black">底部: 黑方</string>
+    <string name="btn_reset_board">初始局面</string>
+    <string name="btn_load_tactical">战术局面</string>
+    <string name="btn_flip_board">翻转棋盘</string>
+    <string name="btn_run_api">获取最佳走法 (API)</string>
+    <string name="btn_apply_best">执行走法</string>
+    <string name="tap_piece_hint">点击棋子再点击目标格即可移动，或将当前局面发送至 API。</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">引擎与系统设置</string>
+    <string name="language_section_title">应用语言</string>
+    <string name="language_section_subtitle">一键切换界面与悬浮层的显示语言</string>
+    <string name="engine_provider_title">象棋引擎来源 (API)</string>
+    <string name="engine_stockfish">Stockfish Online API（推荐）</string>
+    <string name="engine_lichess">Lichess Cloud Eval API</string>
+    <string name="search_depth_title">搜索深度 (Depth)</string>
+    <string name="scan_interval_title">自动扫描间隔</string>
+    <string name="overlay_opacity_title">悬浮层透明度</string>
+    <string name="auto_scan_title">屏幕变化时自动持续分析</string>
+    <string name="use_screenshot_fallback_title">无无障碍标签时使用屏幕截图 (Android 11+)</string>
+    <string name="side_preference_title">执棋方偏好</string>
+    <string name="side_auto">自动</string>
+    <string name="side_white">始终白方</string>
+    <string name="side_black">始终黑方</string>
+    <string name="method_accessibility">无障碍节点树</string>
+    <string name="method_screenshot">屏幕截图分析</string>
+    <string name="method_simulator">交互式棋盘</string>
+    <string name="compat_info_title">系统兼容性</string>
+    <string name="compat_android_version">Android 版本</string>
+    <string name="compat_fgs_type">后台服务类型</string>
+    <string name="compat_fgs_special_use">specialUse（兼容 Android 14+）</string>
+    <string name="compat_fgs_standard">标准前台服务</string>
+    <string name="compat_overlay_layer">悬浮窗层级</string>
+    <string name="compat_overlay_value">TYPE_ACCESSIBILITY_OVERLAY + 穿透点击</string>
+    <string name="compat_screenshot_capture">无障碍截屏</string>
+    <string name="compat_screenshot_supported">支持 (takeScreenshot API 30+)</string>
+    <string name="compat_screenshot_unsupported">仅无障碍树 (API &lt; 30)</string>
+
+    <!-- Live Status & Errors -->
+    <string name="status_waiting_service">等待启动服务</string>
+    <string name="status_service_running">后台服务运行中，准备读取</string>
+    <string name="status_service_stopped">服务与悬浮层已停止</string>
+    <string name="status_a11y_connected">无障碍服务已连接并监测屏幕</string>
+    <string name="status_a11y_interrupted">无障碍服务暂时中断</string>
+    <string name="status_no_board_detected">屏幕上未检测到清晰棋盘</string>
+    <string name="status_board_detected_analyzing">已识别棋盘 • 正在咨询引擎...</string>
+    <string name="status_querying_engine">正在通过 %1$s 分析局面...</string>
+    <string name="status_best_move_found">最佳走法: %1$s (%2$s)</string>
+    <string name="status_api_error">无法连接引擎 API</string>
+    <string name="err_overlay_permission_required">请先开启悬浮窗或无障碍服务权限</string>
+    <string name="err_stockfish_failed">Stockfish 引擎无法分析当前局面</string>
+    <string name="err_engine_no_move">引擎未返回有效走法</string>
+    <string name="err_invalid_move_format">未知走法格式: %1$s</string>
+    <string name="err_lichess_unavailable">Lichess 云端暂无此局面缓存</string>
+    <string name="err_lichess_no_move">Lichess 未返回有效走法</string>
+    <string name="err_engine_connection">连接外部象棋引擎失败</string>
+
+    <!-- Overlay HUD -->
+    <string name="overlay_ready">就绪</string>
+    <string name="overlay_cd_analyze">分析</string>
+    <string name="overlay_cd_toggle_arrow">显示/隐藏箭头</string>
+    <string name="overlay_cd_flip_side">切换走棋方</string>
+    <string name="overlay_cd_close">关闭</string>
+
+    <!-- Move History & Evaluation Bar -->
+    <string name="move_history_title">走棋记录</string>
+    <string name="move_history_empty">暂无走棋记录。点击棋子移动或执行引擎推荐走法。</string>
+    <string name="move_history_count">%1$d 步</string>
+    <string name="btn_undo_move">后退</string>
+    <string name="btn_redo_move">前进</string>
+    <string name="btn_jump_start">回到初始</string>
+    <string name="eval_bar_label">局势评分</string>
+</resources>

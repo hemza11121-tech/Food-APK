@@ -1,0 +1,251 @@
+package com.example.vision
+
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import com.example.chess.BoardDetectionResult
+import com.example.chess.ChessFenEngine
+import com.example.chess.ChessPiece
+import com.example.chess.DetectionMethod
+import com.example.chess.PieceColor
+import com.example.chess.PieceType
+import com.example.chess.Square
+
+/**
+ * Parses AccessibilityNodeInfo hierarchy from foreground chess apps (Chess.com, Lichess,
+ * DroidFish, web chess views, etc.) to locate the board bounds and piece positions.
+ */
+object AccessibilityBoardParser {
+
+    private val squareRegex = Regex("\\b([a-hA-H][1-8])\\b")
+    private val compactSquarePieceRegex = Regex("^([wbWB])([kqrbnpKQRBNP])$")
+    private val algebraicMovePieceRegex = Regex("\\b([KQRBNP])?([a-h][1-8])\\b")
+
+    private val unicodePieces = mapOf(
+        '♔' to ChessPiece(PieceColor.WHITE, PieceType.KING),
+        '♕' to ChessPiece(PieceColor.WHITE, PieceType.QUEEN),
+        '♖' to ChessPiece(PieceColor.WHITE, PieceType.ROOK),
+        '♗' to ChessPiece(PieceColor.WHITE, PieceType.BISHOP),
+        '♘' to ChessPiece(PieceColor.WHITE, PieceType.KNIGHT),
+        '♙' to ChessPiece(PieceColor.WHITE, PieceType.PAWN),
+        '♚' to ChessPiece(PieceColor.BLACK, PieceType.KING),
+        '♛' to ChessPiece(PieceColor.BLACK, PieceType.QUEEN),
+        '♜' to ChessPiece(PieceColor.BLACK, PieceType.ROOK),
+        '♝' to ChessPiece(PieceColor.BLACK, PieceType.BISHOP),
+        '♞' to ChessPiece(PieceColor.BLACK, PieceType.KNIGHT),
+        '♟' to ChessPiece(PieceColor.BLACK, PieceType.PAWN)
+    )
+
+    private data class SquareNodeHit(
+        val square: Square,
+        val piece: ChessPiece?,
+        val bounds: Rect
+    )
+
+    fun parseRootNode(
+        root: AccessibilityNodeInfo?,
+        sourcePackage: String,
+        activeColorHint: PieceColor
+    ): BoardDetectionResult? {
+        if (root == null) return null
+
+        val hits = mutableListOf<SquareNodeHit>()
+        val candidateBoardContainers = mutableListOf<Rect>()
+        val visited = intArrayOf(0)
+
+        traverseNode(
+            node = root,
+            depth = 0,
+            visitedCounter = visited,
+            hits = hits,
+            boardContainers = candidateBoardContainers
+        )
+
+        if (hits.size < 8) {
+            return null
+        }
+
+        val board = ChessFenEngine.createEmptyBoard()
+        val unionBounds = Rect()
+        var rank1YSum = 0L
+        var rank1Count = 0
+        var rank8YSum = 0L
+        var rank8Count = 0
+
+        for (hit in hits) {
+            if (hit.piece != null) {
+                board[hit.square.rank][hit.square.file] = hit.piece
+            }
+            if (!hit.bounds.isEmpty) {
+                if (unionBounds.isEmpty) {
+                    unionBounds.set(hit.bounds)
+                } else {
+                    unionBounds.union(hit.bounds)
+                }
+            }
+            if (hit.square.rank <= 1) {
+                rank1YSum += hit.bounds.centerY()
+                rank1Count++
+            } else if (hit.square.rank >= 6) {
+                rank8YSum += hit.bounds.centerY()
+                rank8Count++
+            }
+        }
+
+        val pieceCount = ChessFenEngine.countPieces(board)
+        if (pieceCount < 2) return null
+
+        val whiteAtBottom = if (rank1Count > 0 && rank8Count > 0) {
+            (rank1YSum.toDouble() / rank1Count) > (rank8YSum.toDouble() / rank8Count)
+        } else {
+            true
+        }
+
+        val bestBounds = selectBestBoardBounds(unionBounds, candidateBoardContainers)
+        val fen = ChessFenEngine.toFen(board, activeColorHint)
+
+        return BoardDetectionResult(
+            board = board,
+            boardBounds = bestBounds,
+            whiteAtBottom = whiteAtBottom,
+            activeColor = activeColorHint,
+            sourcePackage = sourcePackage,
+            detectionMethod = DetectionMethod.ACCESSIBILITY_TREE,
+            fen = fen,
+            pieceCount = pieceCount
+        )
+    }
+
+    private fun traverseNode(
+        node: AccessibilityNodeInfo,
+        depth: Int,
+        visitedCounter: IntArray,
+        hits: MutableList<SquareNodeHit>,
+        boardContainers: MutableList<Rect>
+    ) {
+        if (depth > 22 || visitedCounter[0] > 450) return
+        visitedCounter[0]++
+
+        val bounds = Rect()
+        val readOk = runCatching {
+            node.getBoundsInScreen(bounds)
+        }.isSuccess
+        if (!readOk) return
+
+        val viewId = runCatching { node.viewIdResourceName.orEmpty().lowercase() }.getOrDefault("")
+        val contentDesc = runCatching { node.contentDescription?.toString().orEmpty() }.getOrDefault("")
+        val text = runCatching { node.text?.toString().orEmpty() }.getOrDefault("")
+        val combined = "$contentDesc $text".trim()
+
+        if ((viewId.contains("board") || viewId.contains("chess")) &&
+            bounds.width() > 250 && kotlin.math.abs(bounds.width() - bounds.height()) < bounds.width() * 0.25f
+        ) {
+            boardContainers.add(Rect(bounds))
+        }
+
+        if (combined.isNotEmpty() || viewId.contains("square")) {
+            val hit = parseSquareAndPiece(combined, viewId, bounds)
+            if (hit != null) {
+                hits.add(hit)
+            }
+        }
+
+        val childCount = runCatching { node.childCount }.getOrDefault(0).coerceIn(0, 200)
+        for (i in 0 until childCount) {
+            val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
+            try {
+                traverseNode(child, depth + 1, visitedCounter, hits, boardContainers)
+            } finally {
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                    @Suppress("DEPRECATION")
+                    runCatching { child.recycle() }
+                }
+            }
+        }
+    }
+
+    private fun parseSquareAndPiece(
+        label: String,
+        viewId: String,
+        bounds: Rect
+    ): SquareNodeHit? {
+        if (bounds.isEmpty || bounds.width() < 12 || bounds.height() < 12) return null
+
+        val squareMatch = squareRegex.find(label) ?: squareRegex.find(viewId) ?: return null
+        val square = Square.fromAlgebraic(squareMatch.groupValues[1]) ?: return null
+
+        // Check for explicit empty square
+        val lower = label.lowercase()
+        if (lower.contains("empty") || lower.contains("فارغ")) {
+            return SquareNodeHit(square, null, bounds)
+        }
+
+        // 1. Check Unicode chess glyphs (e.g., ♔, ♞)
+        for (ch in label) {
+            val glyphPiece = unicodePieces[ch]
+            if (glyphPiece != null) {
+                return SquareNodeHit(square, glyphPiece, bounds)
+            }
+        }
+
+        // 2. Check compact code like "wP", "bK"
+        compactSquarePieceRegex.find(label.trim())?.let { m ->
+            val color = if (m.groupValues[1].equals("w", true)) PieceColor.WHITE else PieceColor.BLACK
+            val pieceType = pieceTypeFromLetter(m.groupValues[2][0])
+            if (pieceType != null) {
+                return SquareNodeHit(square, ChessPiece(color, pieceType), bounds)
+            }
+        }
+
+        // 3. Check descriptive text like "White Knight on f3" / "Black Queen d8" / Arabic labels
+        val color = when {
+            lower.contains("white") || lower.contains("أبيض") || lower.contains("ابيض") -> PieceColor.WHITE
+            lower.contains("black") || lower.contains("أسود") || lower.contains("اسود") -> PieceColor.BLACK
+            else -> null
+        }
+
+        val type = when {
+            lower.contains("king") || lower.contains("ملك") -> PieceType.KING
+            lower.contains("queen") || lower.contains("وزير") || lower.contains("ملكة") -> PieceType.QUEEN
+            lower.contains("rook") || lower.contains("رخ") || lower.contains("قلعة") -> PieceType.ROOK
+            lower.contains("bishop") || lower.contains("فيل") -> PieceType.BISHOP
+            lower.contains("knight") || lower.contains("حصان") -> PieceType.KNIGHT
+            lower.contains("pawn") || lower.contains("بيدق") || lower.contains("جندي") -> PieceType.PAWN
+            else -> null
+        }
+
+        if (color != null && type != null) {
+            return SquareNodeHit(square, ChessPiece(color, type), bounds)
+        }
+
+        // 4. Fallback for SAN-style single piece letter like "Nf3" or "Qe4"
+        algebraicMovePieceRegex.find(label)?.let { match ->
+            val pieceChar = match.groupValues[1].firstOrNull()
+            if (pieceChar != null && color != null) {
+                val parsedType = pieceTypeFromLetter(pieceChar)
+                if (parsedType != null) {
+                    return SquareNodeHit(square, ChessPiece(color, parsedType), bounds)
+                }
+            }
+        }
+
+        return SquareNodeHit(square, null, bounds)
+    }
+
+    private fun pieceTypeFromLetter(ch: Char): PieceType? = when (ch.uppercaseChar()) {
+        'K' -> PieceType.KING
+        'Q' -> PieceType.QUEEN
+        'R' -> PieceType.ROOK
+        'B' -> PieceType.BISHOP
+        'N' -> PieceType.KNIGHT
+        'P' -> PieceType.PAWN
+        else -> null
+    }
+
+    private fun selectBestBoardBounds(unionBounds: Rect, containers: List<Rect>): Rect {
+        val squareContainer = containers.firstOrNull { container ->
+            container.width() >= unionBounds.width() * 0.9f &&
+                kotlin.math.abs(container.width() - container.height()) < container.width() * 0.12f
+        }
+        return squareContainer ?: unionBounds
+    }
+}

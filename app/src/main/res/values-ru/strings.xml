@@ -1,0 +1,136 @@
+<resources>
+    <string name="app_name">Chess Vision</string>
+    <string name="accessibility_service_label">Анализатор шахматной доски</string>
+    <string name="accessibility_service_description">Непрерывно считывает шахматную доску с экрана через службу специальных возможностей или снимок экрана, анализирует позицию и показывает лучший ход в виде оверлея.</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Панель</string>
+    <string name="nav_analyzer">Анализатор</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">Умный Chess Vision</string>
+    <string name="hero_subtitle">Чтение экрана через Accessibility • Stockfish и Lichess API</string>
+    <string name="status_active">Служба активна в фоне</string>
+    <string name="status_paused">Служба приостановлена</string>
+    <string name="status_ready">Готово к запуску</string>
+    <string name="status_setup_required">Требуются разрешения</string>
+
+    <!-- Permissions & Compatibility Checklist -->
+    <string name="permissions_section_title">Разрешения и совместимость</string>
+    <string name="perm_accessibility_title">Специальные возможности</string>
+    <string name="perm_accessibility_desc">Необходимо для постоянного чтения фигур и координат доски с экрана.</string>
+    <string name="perm_overlay_title">Поверх других окон (Overlay)</string>
+    <string name="perm_overlay_desc">Отображает стрелку лучшего хода и панель оценки поверх шахматных приложений.</string>
+    <string name="perm_notifications_title">Уведомления (Android 13+)</string>
+    <string name="perm_notifications_desc">Нужны для работы фоновой службы и быстрого управления.</string>
+    <string name="state_granted">Включено</string>
+    <string name="state_missing">Выключено</string>
+    <string name="action_enable">Включить</string>
+
+    <!-- Service Controls -->
+    <string name="btn_start_service">Запустить фон и оверлей</string>
+    <string name="btn_stop_service">Остановить службу</string>
+    <string name="btn_analyze_now">Анализировать экран</string>
+    <string name="btn_toggle_overlay_demo">Предпросмотр оверлея</string>
+
+    <!-- Live Analysis Card -->
+    <string name="live_analysis_title">Последний анализ</string>
+    <string name="best_move_label">Лучший ход</string>
+    <string name="evaluation_label">Оценка</string>
+    <string name="engine_label">Движок</string>
+    <string name="continuation_label">Рекомендуемая линия</string>
+    <string name="fen_label">Код FEN</string>
+    <string name="source_app_label">Источник</string>
+    <string name="pieces_count_format">%1$s • %2$d фигур</string>
+    <string name="no_move_yet">Ожидание шахматной доски на экране...</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Служба анализа шахмат</string>
+    <string name="notif_channel_desc">Постоянное уведомление для фонового анализа и оверлея</string>
+    <string name="notif_title">Chess Vision работает в фоне</string>
+    <string name="notif_content_idle">Отслеживание экрана через Accessibility</string>
+    <string name="notif_best_move_summary">Ход: %1$s • Оценка: %2$s</string>
+    <string name="notif_action_analyze">Анализ</string>
+    <string name="notif_action_stop">Стоп</string>
+    <string name="notif_action_toggle_arrow">Стрелка</string>
+
+    <!-- Analyzer & Simulator Screen -->
+    <string name="analyzer_title">Интерактивная лаборатория</string>
+    <string name="analyzer_subtitle">Проверьте внешний API шахматного движка и откалибруйте ориентацию доски</string>
+    <string name="turn_white">Ход: Белые</string>
+    <string name="turn_black">Ход: Чёрные</string>
+    <string name="orientation_white">Внизу: Белые</string>
+    <string name="orientation_black">Внизу: Чёрные</string>
+    <string name="btn_reset_board">Начальная позиция</string>
+    <string name="btn_load_tactical">Тактическая</string>
+    <string name="btn_flip_board">Перевернуть</string>
+    <string name="btn_run_api">Лучший ход (API)</string>
+    <string name="btn_apply_best">Сделать ход</string>
+    <string name="tap_piece_hint">Нажмите на фигуру и целевую клетку или отправьте позицию в API.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Настройки движка и системы</string>
+    <string name="language_section_title">Язык приложения</string>
+    <string name="language_section_subtitle">Мгновенное переключение языка интерфейса и оверлея</string>
+    <string name="engine_provider_title">Шахматный движок (API)</string>
+    <string name="engine_stockfish">Stockfish Online API (Рекомендуется)</string>
+    <string name="engine_lichess">Lichess Cloud Eval API</string>
+    <string name="search_depth_title">Глубина поиска</string>
+    <string name="scan_interval_title">Интервал автосканирования</string>
+    <string name="overlay_opacity_title">Прозрачность оверлея</string>
+    <string name="auto_scan_title">Непрерывный автоанализ при изменении экрана</string>
+    <string name="use_screenshot_fallback_title">Снимок экрана (Android 11+), если метки недоступны</string>
+    <string name="side_preference_title">Предпочтительный цвет</string>
+    <string name="side_auto">Авто</string>
+    <string name="side_white">Всегда белые</string>
+    <string name="side_black">Всегда чёрные</string>
+    <string name="method_accessibility">Дерево доступности</string>
+    <string name="method_screenshot">Снимок экрана</string>
+    <string name="method_simulator">Интерактивная доска</string>
+    <string name="compat_info_title">Совместимость системы</string>
+    <string name="compat_android_version">Версия Android</string>
+    <string name="compat_fgs_type">Тип фоновой службы</string>
+    <string name="compat_fgs_special_use">specialUse (Android 14+)</string>
+    <string name="compat_fgs_standard">Обычная фоновая служба</string>
+    <string name="compat_overlay_layer">Слой оверлея</string>
+    <string name="compat_overlay_value">TYPE_ACCESSIBILITY_OVERLAY + Pass-Through</string>
+    <string name="compat_screenshot_capture">Снимок Accessibility</string>
+    <string name="compat_screenshot_supported">Поддерживается (takeScreenshot API 30+)</string>
+    <string name="compat_screenshot_unsupported">Только дерево доступности (API &lt; 30)</string>
+
+    <!-- Live Status & Errors -->
+    <string name="status_waiting_service">Ожидание запуска службы</string>
+    <string name="status_service_running">Фоновая служба активна и готова</string>
+    <string name="status_service_stopped">Служба и оверлей остановлены</string>
+    <string name="status_a11y_connected">Служба доступности подключена и следит за экраном</string>
+    <string name="status_a11y_interrupted">Служба доступности временно прервана</string>
+    <string name="status_no_board_detected">На экране не найдена чёткая шахматная доска</string>
+    <string name="status_board_detected_analyzing">Доска обнаружена • Запрос к движку...</string>
+    <string name="status_querying_engine">Анализ позиции через %1$s...</string>
+    <string name="status_best_move_found">Лучший ход: %1$s (%2$s)</string>
+    <string name="status_api_error">Не удалось подключиться к API движка</string>
+    <string name="err_overlay_permission_required">Сначала включите наложение поверх окон или службу доступности</string>
+    <string name="err_stockfish_failed">Не удалось проанализировать позицию в Stockfish</string>
+    <string name="err_engine_no_move">Движок не вернул допустимый ход</string>
+    <string name="err_invalid_move_format">Неизвестный формат хода: %1$s</string>
+    <string name="err_lichess_unavailable">Позиция не найдена в облаке Lichess</string>
+    <string name="err_lichess_no_move">Lichess не вернул допустимый ход</string>
+    <string name="err_engine_connection">Ошибка подключения к внешнему движку</string>
+
+    <!-- Overlay HUD -->
+    <string name="overlay_ready">Готово</string>
+    <string name="overlay_cd_analyze">Анализ</string>
+    <string name="overlay_cd_toggle_arrow">Показать/скрыть стрелку</string>
+    <string name="overlay_cd_flip_side">Сменить очередь хода</string>
+    <string name="overlay_cd_close">Закрыть</string>
+
+    <!-- Move History & Evaluation Bar -->
+    <string name="move_history_title">История ходов</string>
+    <string name="move_history_empty">Ходов пока нет. Переместите фигуру или примените ход движка.</string>
+    <string name="move_history_count">%1$d ходов</string>
+    <string name="btn_undo_move">Назад</string>
+    <string name="btn_redo_move">Вперёд</string>
+    <string name="btn_jump_start">В начало</string>
+    <string name="eval_bar_label">Перевес</string>
+</resources>

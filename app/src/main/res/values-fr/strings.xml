@@ -1,0 +1,136 @@
+<resources>
+    <string name="app_name">Chess Vision</string>
+    <string name="accessibility_service_label">Analyseur d\'échiquier</string>
+    <string name="accessibility_service_description">Lit en continu les échiquiers affichés à l\'écran via le service d\'accessibilité ou la capture d\'écran pour analyser la position et afficher le meilleur coup en superposition.</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Tableau de bord</string>
+    <string name="nav_analyzer">Laboratoire</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">Chess Vision Intelligent</string>
+    <string name="hero_subtitle">Lecture continue par accessibilité • API Stockfish &amp; Lichess</string>
+    <string name="status_active">Service actif en arrière-plan</string>
+    <string name="status_paused">Service en pause</string>
+    <string name="status_ready">Prêt à démarrer</string>
+    <string name="status_setup_required">Autorisations requises</string>
+
+    <!-- Permissions & Compatibility Checklist -->
+    <string name="permissions_section_title">Autorisations et compatibilité</string>
+    <string name="perm_accessibility_title">Service d\'accessibilité</string>
+    <string name="perm_accessibility_desc">Indispensable pour lire en continu la position des pièces et les coordonnées de l\'échiquier.</string>
+    <string name="perm_overlay_title">Superposition (Overlay)</string>
+    <string name="perm_overlay_desc">Affiche la flèche du meilleur coup et la barre d\'évaluation au-dessus des applications.</string>
+    <string name="perm_notifications_title">Notifications (Android 13+)</string>
+    <string name="perm_notifications_desc">Requise pour maintenir le service en arrière-plan et afficher les contrôles rapides.</string>
+    <string name="state_granted">Activé</string>
+    <string name="state_missing">Désactivé</string>
+    <string name="action_enable">Activer</string>
+
+    <!-- Service Controls -->
+    <string name="btn_start_service">Démarrer la superposition</string>
+    <string name="btn_stop_service">Arrêter le service</string>
+    <string name="btn_analyze_now">Analyser l\'écran</string>
+    <string name="btn_toggle_overlay_demo">Aperçu de la superposition</string>
+
+    <!-- Live Analysis Card -->
+    <string name="live_analysis_title">Dernière analyse</string>
+    <string name="best_move_label">Meilleur coup</string>
+    <string name="evaluation_label">Évaluation</string>
+    <string name="engine_label">Moteur</string>
+    <string name="continuation_label">Variante suggérée</string>
+    <string name="fen_label">Code FEN</string>
+    <string name="source_app_label">Source détectée</string>
+    <string name="pieces_count_format">%1$s • %2$d pièces</string>
+    <string name="no_move_yet">En attente d\'un échiquier à l\'écran...</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Service d\'analyse d\'échecs</string>
+    <string name="notif_channel_desc">Notification persistante pour l\'analyse en arrière-plan et la superposition</string>
+    <string name="notif_title">Chess Vision actif en arrière-plan</string>
+    <string name="notif_content_idle">Surveillance de l\'écran via l\'accessibilité</string>
+    <string name="notif_best_move_summary">Coup : %1$s • Éval : %2$s</string>
+    <string name="notif_action_analyze">Analyser</string>
+    <string name="notif_action_stop">Arrêter</string>
+    <string name="notif_action_toggle_arrow">Flèche</string>
+
+    <!-- Analyzer & Simulator Screen -->
+    <string name="analyzer_title">Laboratoire d\'analyse interactif</string>
+    <string name="analyzer_subtitle">Testez l\'API du moteur d\'échecs en direct et calibrez l\'orientation</string>
+    <string name="turn_white">Trait : Blancs</string>
+    <string name="turn_black">Trait : Noirs</string>
+    <string name="orientation_white">Bas : Blancs</string>
+    <string name="orientation_black">Bas : Noirs</string>
+    <string name="btn_reset_board">Position initiale</string>
+    <string name="btn_load_tactical">Position tactique</string>
+    <string name="btn_flip_board">Retourner</string>
+    <string name="btn_run_api">Meilleur coup (API)</string>
+    <string name="btn_apply_best">Jouer le coup</string>
+    <string name="tap_piece_hint">Touchez une pièce puis la case cible pour la déplacer, ou interrogez l\'API.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Paramètres du moteur et système</string>
+    <string name="language_section_title">Langue de l\'application</string>
+    <string name="language_section_subtitle">Changez instantanément la langue de l\'interface et de la superposition</string>
+    <string name="engine_provider_title">Moteur d\'échecs (API)</string>
+    <string name="engine_stockfish">Stockfish Online API (Recommandé)</string>
+    <string name="engine_lichess">Lichess Cloud Eval API</string>
+    <string name="search_depth_title">Profondeur de recherche</string>
+    <string name="scan_interval_title">Intervalle d\'analyse auto</string>
+    <string name="overlay_opacity_title">Opacité de la superposition</string>
+    <string name="auto_scan_title">Analyse continue automatique lors des changements d\'écran</string>
+    <string name="use_screenshot_fallback_title">Utiliser la capture d\'écran (Android 11+) si les libellés sont absents</string>
+    <string name="side_preference_title">Camp préféré</string>
+    <string name="side_auto">Auto</string>
+    <string name="side_white">Toujours Blancs</string>
+    <string name="side_black">Toujours Noirs</string>
+    <string name="method_accessibility">Arbre d\'accessibilité</string>
+    <string name="method_screenshot">Capture d\'écran</string>
+    <string name="method_simulator">Échiquier interactif</string>
+    <string name="compat_info_title">Compatibilité système</string>
+    <string name="compat_android_version">Version Android</string>
+    <string name="compat_fgs_type">Type de service</string>
+    <string name="compat_fgs_special_use">specialUse (Conforme Android 14+)</string>
+    <string name="compat_fgs_standard">Service au premier plan</string>
+    <string name="compat_overlay_layer">Couche de superposition</string>
+    <string name="compat_overlay_value">TYPE_ACCESSIBILITY_OVERLAY + Pass-Through</string>
+    <string name="compat_screenshot_capture">Capture d\'accessibilité</string>
+    <string name="compat_screenshot_supported">Pris en charge (takeScreenshot API 30+)</string>
+    <string name="compat_screenshot_unsupported">Arbre uniquement (API &lt; 30)</string>
+
+    <!-- Live Status & Errors -->
+    <string name="status_waiting_service">En attente du démarrage du service</string>
+    <string name="status_service_running">Service actif en arrière-plan et prêt</string>
+    <string name="status_service_stopped">Service et superposition arrêtés</string>
+    <string name="status_a11y_connected">Service d\'accessibilité connecté et actif</string>
+    <string name="status_a11y_interrupted">Service d\'accessibilité temporairement interrompu</string>
+    <string name="status_no_board_detected">Aucun échiquier clair détecté à l\'écran</string>
+    <string name="status_board_detected_analyzing">Échiquier détecté • Consultation du moteur...</string>
+    <string name="status_querying_engine">Analyse de la position via %1$s...</string>
+    <string name="status_best_move_found">Meilleur coup : %1$s (%2$s)</string>
+    <string name="status_api_error">Impossible de contacter l\'API du moteur</string>
+    <string name="err_overlay_permission_required">Veuillez d\'abord activer la superposition ou l\'accessibilité</string>
+    <string name="err_stockfish_failed">Stockfish n\'a pas pu analyser cette position</string>
+    <string name="err_engine_no_move">Le moteur n\'a renvoyé aucun coup valide</string>
+    <string name="err_invalid_move_format">Format de coup inconnu : %1$s</string>
+    <string name="err_lichess_unavailable">Position absente du cloud Lichess</string>
+    <string name="err_lichess_no_move">Lichess n\'a renvoyé aucun coup valide</string>
+    <string name="err_engine_connection">Échec de connexion au moteur externe</string>
+
+    <!-- Overlay HUD -->
+    <string name="overlay_ready">Prêt</string>
+    <string name="overlay_cd_analyze">Analyser</string>
+    <string name="overlay_cd_toggle_arrow">Afficher/masquer la flèche</string>
+    <string name="overlay_cd_flip_side">Changer le trait</string>
+    <string name="overlay_cd_close">Fermer</string>
+
+    <!-- Move History & Evaluation Bar -->
+    <string name="move_history_title">Historique des coups</string>
+    <string name="move_history_empty">Aucun coup joué. Déplacez une pièce ou appliquez le coup du moteur.</string>
+    <string name="move_history_count">%1$d coups</string>
+    <string name="btn_undo_move">Reculer</string>
+    <string name="btn_redo_move">Avancer</string>
+    <string name="btn_jump_start">Position initiale</string>
+    <string name="eval_bar_label">Avantage</string>
+</resources>

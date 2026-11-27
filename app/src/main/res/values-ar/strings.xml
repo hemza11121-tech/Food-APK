@@ -1,0 +1,136 @@
+<resources>
+    <string name="app_name">كاشف الشطرنج</string>
+    <string name="accessibility_service_label">محلل رقعة الشطرنج</string>
+    <string name="accessibility_service_description">يقرأ محتوى رقعة الشطرنج الظاهرة على الشاشة عبر شجرة الوصول أو اللقطة الدورية لتحليل مواقع القطع واقتراح أفضل نقلة كتراكب مرئي.</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">لوحة التحكم</string>
+    <string name="nav_analyzer">المحاكي والتحليل</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">كاشف الشطرنج الذكي</string>
+    <string name="hero_subtitle">قراءة مستمرة عبر خدمة الوصول • تحليل Stockfish و Lichess API</string>
+    <string name="status_active">الخدمة نشطة في الخلفية</string>
+    <string name="status_paused">الخدمة متوقفة مؤقتاً</string>
+    <string name="status_ready">جاهز للتشغيل</string>
+    <string name="status_setup_required">يتطلب تفعيل الأذونات</string>
+
+    <!-- Permissions & Compatibility Checklist -->
+    <string name="permissions_section_title">متطلبات التشغيل والتوافق مع أندرويد</string>
+    <string name="perm_accessibility_title">خدمة الوصول (Accessibility Service)</string>
+    <string name="perm_accessibility_desc">ضرورية لقراءة مواقع قطع الشطرنج وإحداثيات الرقعة من الشاشة باستمرار.</string>
+    <string name="perm_overlay_title">العرض فوق التطبيقات (Overlay)</string>
+    <string name="perm_overlay_desc">لعرض سهم النقلة المقترحة ونافذة التقييم العائمة فوق تطبيقات الشطرنج.</string>
+    <string name="perm_notifications_title">الإشعارات (Android 13+)</string>
+    <string name="perm_notifications_desc">مطلوبة لاستمرار عمل الخدمة في الخلفية وإظهار شريط التحكم السريع.</string>
+    <string name="state_granted">مفعّل</string>
+    <string name="state_missing">غير مفعّل</string>
+    <string name="action_enable">تفعيل</string>
+
+    <!-- Service Controls -->
+    <string name="btn_start_service">تشغيل التراكب والخلفية</string>
+    <string name="btn_stop_service">إيقاف الخدمة</string>
+    <string name="btn_analyze_now">تحليل الشاشة الآن</string>
+    <string name="btn_toggle_overlay_demo">معاينة التراكب المرئي</string>
+
+    <!-- Live Analysis Card -->
+    <string name="live_analysis_title">آخر تحليل للرقعة</string>
+    <string name="best_move_label">أفضل نقلة</string>
+    <string name="evaluation_label">التقييم</string>
+    <string name="engine_label">المحرك</string>
+    <string name="continuation_label">التسلسل المقترح</string>
+    <string name="fen_label">رمز FEN</string>
+    <string name="source_app_label">المصدر المقروء</string>
+    <string name="pieces_count_format">%1$s • %2$d قطعة</string>
+    <string name="no_move_yet">بانتظار قراءة رقعة شطرنج...</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">خدمة تحليل الشطرنج</string>
+    <string name="notif_channel_desc">إشعار دائم لعمل محلل الشطرنج والتراكب المرئي في الخلفية</string>
+    <string name="notif_title">كاشف الشطرنج يعمل في الخلفية</string>
+    <string name="notif_content_idle">يراقب الشاشة عبر خدمة الوصول جاهزاً للتحليل</string>
+    <string name="notif_best_move_summary">أفضل نقلة: %1$s • التقييم: %2$s</string>
+    <string name="notif_action_analyze">تحليل الآن</string>
+    <string name="notif_action_stop">إيقاف</string>
+    <string name="notif_action_toggle_arrow">إخفاء/إظهار السهم</string>
+
+    <!-- Analyzer & Simulator Screen -->
+    <string name="analyzer_title">مختبر التحليل التفاعلي</string>
+    <string name="analyzer_subtitle">اختبر الاتصال المباشر بمحرك الشطرنج API وقم بمعايرة اتجاه الرقعة</string>
+    <string name="turn_white">الدور: الأبيض</string>
+    <string name="turn_black">الدور: الأسود</string>
+    <string name="orientation_white">الأسفل: أبيض</string>
+    <string name="orientation_black">الأسفل: أسود</string>
+    <string name="btn_reset_board">وضع البداية</string>
+    <string name="btn_load_tactical">موقف تكتيكي</string>
+    <string name="btn_flip_board">قلب الرقعة</string>
+    <string name="btn_run_api">احصل على أفضل نقلة (API)</string>
+    <string name="btn_apply_best">تنفيذ النقلة</string>
+    <string name="tap_piece_hint">اضغط على قطعة ثم المربع الهدف لتحريكها، أو أرسل الوضع الحالي إلى API.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">إعدادات المحرك والتوافق</string>
+    <string name="language_section_title">لغة التطبيق</string>
+    <string name="language_section_subtitle">التبديل الفوري بين لغات الواجهة والتراكب المرئي</string>
+    <string name="engine_provider_title">مصدر محرك الشطرنج (API)</string>
+    <string name="engine_stockfish">Stockfish Online API (موصى به)</string>
+    <string name="engine_lichess">Lichess Cloud Eval API</string>
+    <string name="search_depth_title">عمق البحث (Depth)</string>
+    <string name="scan_interval_title">فترة الفحص التلقائي للشاشة</string>
+    <string name="overlay_opacity_title">شفافية التراكب المرئي</string>
+    <string name="auto_scan_title">التحليل المستمر التلقائي عند تغير الشاشة</string>
+    <string name="use_screenshot_fallback_title">استخدام لقطة الشاشة (Android 11+) عند عدم توفر نصوص الوصول</string>
+    <string name="side_preference_title">تفضيل لون اللاعب</string>
+    <string name="side_auto">تلقائي</string>
+    <string name="side_white">الأبيض دائماً</string>
+    <string name="side_black">الأسود دائماً</string>
+    <string name="method_accessibility">شجرة الوصول (Accessibility)</string>
+    <string name="method_screenshot">تحليل لقطة الشاشة</string>
+    <string name="method_simulator">محاكي الرقعة التفاعلي</string>
+    <string name="compat_info_title">توافق النظام</string>
+    <string name="compat_android_version">إصدار أندرويد</string>
+    <string name="compat_fgs_type">نوع خدمة الخلفية</string>
+    <string name="compat_fgs_special_use">specialUse (متوافق مع Android 14+)</string>
+    <string name="compat_fgs_standard">خدمة أمامية قياسية</string>
+    <string name="compat_overlay_layer">طبقة التراكب</string>
+    <string name="compat_overlay_value">TYPE_ACCESSIBILITY_OVERLAY + تمرير اللمس</string>
+    <string name="compat_screenshot_capture">التقاط الشاشة بالوصول</string>
+    <string name="compat_screenshot_supported">مدعوم (takeScreenshot API 30+)</string>
+    <string name="compat_screenshot_unsupported">شجرة الوصول فقط (API &lt; 30)</string>
+
+    <!-- Live Status & Errors -->
+    <string name="status_waiting_service">في انتظار تشغيل الخدمة</string>
+    <string name="status_service_running">الخدمة تعمل في الخلفية وجاهزة للقراءة</string>
+    <string name="status_service_stopped">تم إيقاف الخدمة والتراكب</string>
+    <string name="status_a11y_connected">خدمة الوصول متصلة وتراقب الشاشة</string>
+    <string name="status_a11y_interrupted">تمت مقاطعة خدمة الوصول مؤقتاً</string>
+    <string name="status_no_board_detected">لم يتم رصد رقعة شطرنج واضحة على الشاشة</string>
+    <string name="status_board_detected_analyzing">تم رصد الرقعة • جارٍ استشارة المحرك...</string>
+    <string name="status_querying_engine">جارٍ تحليل الوضع عبر %1$s...</string>
+    <string name="status_best_move_found">أفضل نقلة: %1$s (%2$s)</string>
+    <string name="status_api_error">تعذر الاتصال بـ API المحرك</string>
+    <string name="err_overlay_permission_required">يرجى تفعيل إذن العرض فوق التطبيقات أو خدمة الوصول أولاً</string>
+    <string name="err_stockfish_failed">تعذر تحليل الوضع من محرك Stockfish</string>
+    <string name="err_engine_no_move">لم يُرجع المحرك نقلة صالحة</string>
+    <string name="err_invalid_move_format">تنسيق نقلة غير معروف: %1$s</string>
+    <string name="err_lichess_unavailable">الوضع غير متوفر في سحابة Lichess</string>
+    <string name="err_lichess_no_move">لم يُرجع Lichess نقلة صالحة</string>
+    <string name="err_engine_connection">فشل الاتصال بالمحرك الخارجي</string>
+
+    <!-- Overlay HUD -->
+    <string name="overlay_ready">جاهز للتحليل</string>
+    <string name="overlay_cd_analyze">تحليل</string>
+    <string name="overlay_cd_toggle_arrow">إخفاء/إظهار السهم</string>
+    <string name="overlay_cd_flip_side">تبديل الدور</string>
+    <string name="overlay_cd_close">إغلاق</string>
+
+    <!-- Move History & Evaluation Bar -->
+    <string name="move_history_title">سجل النقلات</string>
+    <string name="move_history_empty">لا توجد نقلات مسجلة بعد. حرّك القطع أو نفّذ نقلة المحرك.</string>
+    <string name="move_history_count">%1$d نقلة</string>
+    <string name="btn_undo_move">تراجع</string>
+    <string name="btn_redo_move">تقدم</string>
+    <string name="btn_jump_start">البداية</string>
+    <string name="eval_bar_label">الأفضلية</string>
+</resources>
