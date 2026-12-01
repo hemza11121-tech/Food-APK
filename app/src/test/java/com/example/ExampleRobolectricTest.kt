@@ -41,7 +41,8 @@ class ExampleRobolectricTest {
         val ruCtx = LocaleHelper.localizedContext(baseContext, AppLanguage.RUSSIAN)
         val zhCtx = LocaleHelper.localizedContext(baseContext, AppLanguage.CHINESE)
 
-        assertEquals("كاشف الشطرنج", arCtx.getString(R.string.app_name))
+        assertEquals("AI Chess View", arCtx.getString(R.string.app_name))
+        assertEquals("الإعدادات", arCtx.getString(R.string.nav_settings))
         assertEquals("Settings", enCtx.getString(R.string.nav_settings))
         assertEquals("Paramètres", frCtx.getString(R.string.nav_settings))
         assertEquals("Настройки", ruCtx.getString(R.string.nav_settings))
@@ -79,7 +80,14 @@ class ExampleRobolectricTest {
     @Test
     fun `main activity launches and navigates tabs, moves piece, and switches language without crashing`() {
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_top_language").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_toggle_service").assertIsDisplayed()
+
+        // Switch language via top bar switcher button (Russian -> Arabic)
+        composeRule.onNodeWithTag("btn_top_language").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("menu_top_lang_ru").performClick()
+        composeRule.waitForIdle()
 
         // Navigate to Analyzer Lab and execute an animated move into Move History
         composeRule.onNodeWithTag("nav_analyzer").performClick()

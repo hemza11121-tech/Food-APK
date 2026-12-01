@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -73,15 +74,13 @@ import com.example.chess.Square
 import com.example.chess.UiText
 import com.example.ui.SimulatorState
 import com.example.ui.components.ChessBoardView
+import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ObsidianCardBorder
-import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.ObsidianSurfaceVariant
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import kotlin.math.tanh
@@ -139,12 +138,21 @@ fun AnalyzerLabScreen(
                     )
                 }
 
+                val chipColors = AssistChipDefaults.assistChipColors(
+                    containerColor = DarkBoxBg,
+                    labelColor = TextPrimary,
+                    leadingIconContentColor = EmeraldBright
+                )
+                val chipBorder = BorderStroke(1.dp, ObsidianCardBorder)
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AssistChip(
                         onClick = onToggleTurn,
+                        colors = chipColors,
+                        border = chipBorder,
                         label = {
                             Text(
                                 text = stringResource(
@@ -163,6 +171,8 @@ fun AnalyzerLabScreen(
                     )
                     AssistChip(
                         onClick = onFlipBoard,
+                        colors = chipColors,
+                        border = chipBorder,
                         label = {
                             Text(
                                 text = stringResource(
@@ -181,6 +191,8 @@ fun AnalyzerLabScreen(
                     )
                     AssistChip(
                         onClick = { onLoadPreset(ChessFenEngine.STARTING_FEN) },
+                        colors = chipColors,
+                        border = chipBorder,
                         label = { Text(text = stringResource(R.string.btn_reset_board)) },
                         leadingIcon = {
                             Icon(
@@ -193,6 +205,8 @@ fun AnalyzerLabScreen(
                     )
                     AssistChip(
                         onClick = { onLoadPreset(ChessFenEngine.TACTICAL_SICILIAN_FEN) },
+                        colors = chipColors,
+                        border = chipBorder,
                         label = { Text(text = stringResource(R.string.btn_load_tactical)) },
                         modifier = Modifier.testTag("chip_tactical_preset")
                     )
@@ -305,12 +319,12 @@ fun AnalyzerLabScreen(
                         text = simulator.fen,
                         fontFamily = JetBrainsMonoFontFamily,
                         style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
+                        color = TextPrimary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(ObsidianSurface)
-                            .border(1.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
+                            .background(DarkBoxBg)
+                            .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
                             .padding(10.dp)
                     )
                 }
@@ -334,8 +348,8 @@ private fun EvaluationBar(analysis: EngineAnalysis?) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(ObsidianSurface)
-            .border(1.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
+            .background(DarkBoxBg)
+            .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -407,9 +421,12 @@ private fun LabActionButtons(
                 onClick = onAnalyzePosition,
                 enabled = !isAnalyzing,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = ObsidianBg
+                    containerColor = DarkBoxBg,
+                    contentColor = EmeraldBright,
+                    disabledContainerColor = Color.Transparent,
+                    disabledContentColor = TextSecondary
                 ),
+                border = BorderStroke(1.5.dp, EmeraldBright),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .weight(1f)
@@ -420,7 +437,7 @@ private fun LabActionButtons(
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = ObsidianBg
+                        color = EmeraldBright
                     )
                 } else {
                     Icon(
@@ -430,12 +447,22 @@ private fun LabActionButtons(
                     )
                 }
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.btn_run_api))
+                Text(
+                    text = stringResource(R.string.btn_run_api),
+                    color = TextPrimary
+                )
             }
 
             FilledTonalButton(
                 onClick = onApplyBestMove,
                 enabled = hasAnalysis,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = DarkBoxBg,
+                    contentColor = TextPrimary,
+                    disabledContainerColor = Color.Transparent,
+                    disabledContentColor = TextSecondary.copy(alpha = 0.6f)
+                ),
+                border = BorderStroke(1.dp, ObsidianCardBorder),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .height(48.dp)
@@ -444,6 +471,7 @@ private fun LabActionButtons(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
+                    tint = EmeraldBright,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -453,6 +481,11 @@ private fun LabActionButtons(
 
         OutlinedButton(
             onClick = onPreviewSystemOverlay,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = DarkBoxBg,
+                contentColor = EmeraldBright
+            ),
+            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.75f)),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -468,7 +501,7 @@ private fun LabActionButtons(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.btn_toggle_overlay_demo),
-                color = EmeraldBright
+                color = TextPrimary
             )
         }
     }
@@ -482,7 +515,8 @@ private fun ErrorAndAnalysisCards(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (resolvedError != null) {
             Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
+                color = DarkBoxBg,
+                border = BorderStroke(1.dp, com.example.ui.theme.CrimsonError),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -498,8 +532,8 @@ private fun ErrorAndAnalysisCards(
         if (lastAnalysis != null) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-                border = BorderStroke(1.dp, ObsidianCardBorder),
+                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                border = BorderStroke(1.2.dp, ObsidianCardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -521,7 +555,8 @@ private fun ErrorAndAnalysisCards(
                             )
                         }
                         Surface(
-                            color = EmeraldContainer,
+                            color = DarkBoxBg,
+                            border = BorderStroke(1.2.dp, EmeraldBright),
                             shape = RoundedCornerShape(50)
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -541,11 +576,12 @@ private fun ErrorAndAnalysisCards(
                                 text = lastAnalysis.continuation,
                                 fontFamily = JetBrainsMonoFontFamily,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary,
+                                color = TextPrimary,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(ObsidianSurfaceVariant)
+                                    .background(DarkBoxBg)
+                                    .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(8.dp))
                                     .padding(8.dp)
                             )
                         }
@@ -569,8 +605,8 @@ private fun MoveHistoryCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-        border = BorderStroke(1.dp, ObsidianCardBorder),
+        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+        border = BorderStroke(1.2.dp, ObsidianCardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_move_history")
@@ -600,13 +636,14 @@ private fun MoveHistoryCard(
                         color = TextPrimary
                     )
                     Surface(
-                        color = ObsidianSurfaceVariant,
+                        color = DarkBoxBg,
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
                             text = stringResource(R.string.move_history_count, history.size),
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextSecondary,
+                            color = TextPrimary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -654,14 +691,15 @@ private fun MoveHistoryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(ObsidianSurfaceVariant)
+                        .background(DarkBoxBg)
+                        .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
                         .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(R.string.move_history_empty),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = TextPrimary
                     )
                 }
             } else {
@@ -671,8 +709,8 @@ private fun MoveHistoryCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(ObsidianBg)
-                            .border(1.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
+                            .background(DarkBoxBg)
+                            .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -731,10 +769,10 @@ private fun MovePill(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) EmeraldContainer else ObsidianSurfaceVariant)
+            .background(if (selected) EmeraldContainer else DarkBoxBg)
             .border(
                 1.dp,
-                if (selected) EmeraldBright else Color.Transparent,
+                if (selected) EmeraldBright else ObsidianCardBorder,
                 RoundedCornerShape(8.dp)
             )
             .clickable(onClick = onClick)

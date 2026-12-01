@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ChessVision"
+rootProject.name = "AI Chess View"
 
 include(":app")

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,14 +46,12 @@ import com.example.chess.AppLanguage
 import com.example.chess.EngineProvider
 import com.example.chess.SidePreference
 import com.example.data.UserSettings
+import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
-import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianCardBorder
-import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.ObsidianSurfaceVariant
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import kotlin.math.roundToInt
@@ -67,6 +66,7 @@ fun SettingsScreen(
     onDepthChange: (Int) -> Unit,
     onAutoScanChange: (Boolean) -> Unit,
     onScanIntervalChange: (Long) -> Unit,
+    onVisionResolutionChange: (Int) -> Unit,
     onOverlayOpacityChange: (Float) -> Unit,
     onScreenshotFallbackChange: (Boolean) -> Unit,
     onSidePreferenceChange: (SidePreference) -> Unit,
@@ -92,8 +92,8 @@ fun SettingsScreen(
             // Multilingual Language Switcher Card
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.65f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -145,12 +145,10 @@ fun SettingsScreen(
                                             color = if (selected) EmeraldBright else TextSecondary,
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
-                                                .background(
-                                                    if (selected) EmeraldContainer else ObsidianSurfaceVariant
-                                                )
+                                                .background(DarkBoxBg)
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
-                                        Text(text = language.nativeName)
+                                        Text(text = language.nativeName, color = TextPrimary)
                                     }
                                 },
                                 leadingIcon = if (selected) {
@@ -165,8 +163,16 @@ fun SettingsScreen(
                                 } else {
                                     null
                                 },
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = ObsidianCardBorder,
+                                    selectedBorderColor = EmeraldBright
+                                ),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldContainer.copy(alpha = 0.55f),
+                                    containerColor = DarkBoxBg,
+                                    selectedContainerColor = DarkBoxBg,
+                                    labelColor = TextPrimary,
                                     selectedLabelColor = TextPrimary
                                 ),
                                 modifier = Modifier.testTag("chip_lang_${language.tag}")
@@ -179,8 +185,8 @@ fun SettingsScreen(
             // Engine Provider Selection
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                border = BorderStroke(1.dp, ObsidianCardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -219,8 +225,8 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    val eloDisplay = if (settings.targetElo >= 2600) {
-                        stringResource(R.string.target_elo_max)
+                    val eloDisplay = if (settings.targetElo >= UserSettings.MAX_ELO) {
+                        "${UserSettings.MAX_ELO} Elo • ${stringResource(R.string.target_elo_max)}"
                     } else {
                         "${settings.targetElo} Elo"
                     }
@@ -238,7 +244,26 @@ fun SettingsScreen(
                         FilterChip(
                             selected = settings.targetElo == UserSettings.DEFAULT_TARGET_ELO,
                             onClick = { onTargetEloChange(UserSettings.DEFAULT_TARGET_ELO) },
-                            label = { Text(stringResource(R.string.target_elo_1500_badge)) },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.target_elo_1500_badge),
+                                    color = if (settings.targetElo == UserSettings.DEFAULT_TARGET_ELO) {
+                                        EmeraldBright
+                                    } else {
+                                        TextPrimary
+                                    }
+                                )
+                            },
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = settings.targetElo == UserSettings.DEFAULT_TARGET_ELO,
+                                borderColor = ObsidianCardBorder,
+                                selectedBorderColor = EmeraldBright
+                            ),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = DarkBoxBg,
+                                selectedContainerColor = DarkBoxBg
+                            ),
                             modifier = Modifier.testTag("chip_elo_1500")
                         )
                     }
@@ -248,9 +273,16 @@ fun SettingsScreen(
                         color = TextSecondary
                     )
                     Slider(
-                        value = settings.targetElo.toFloat().coerceIn(800f, 2800f),
-                        onValueChange = { onTargetEloChange((it / 100f).roundToInt() * 100) },
-                        valueRange = 800f..2800f,
+                        value = settings.targetElo.toFloat().coerceIn(
+                            UserSettings.MIN_ELO.toFloat(),
+                            UserSettings.MAX_ELO.toFloat()
+                        ),
+                        onValueChange = {
+                            val snapped = ((it / 100f).roundToInt() * 100)
+                                .coerceIn(UserSettings.MIN_ELO, UserSettings.MAX_ELO)
+                            onTargetEloChange(snapped)
+                        },
+                        valueRange = UserSettings.MIN_ELO.toFloat()..UserSettings.MAX_ELO.toFloat(),
                         steps = 19,
                         modifier = Modifier.testTag("slider_target_elo")
                     )
@@ -275,8 +307,8 @@ fun SettingsScreen(
             // Screen Scanning & Side Preferences
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                border = BorderStroke(1.dp, ObsidianCardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -333,6 +365,35 @@ fun SettingsScreen(
                     )
 
                     Text(
+                        text = "${stringResource(R.string.vision_resolution_title)}: ${settings.visionResolutionPx} px",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = EmeraldBright
+                    )
+                    Text(
+                        text = stringResource(R.string.vision_resolution_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Slider(
+                        value = settings.visionResolutionPx.toFloat().coerceIn(
+                            UserSettings.MIN_VISION_RESOLUTION_PX.toFloat(),
+                            UserSettings.MAX_VISION_RESOLUTION_PX.toFloat()
+                        ),
+                        onValueChange = {
+                            val snapped = (((it - 360f) / 120f).roundToInt() * 120 + 360)
+                                .coerceIn(
+                                    UserSettings.MIN_VISION_RESOLUTION_PX,
+                                    UserSettings.MAX_VISION_RESOLUTION_PX
+                                )
+                            onVisionResolutionChange(snapped)
+                        },
+                        valueRange = UserSettings.MIN_VISION_RESOLUTION_PX.toFloat()..
+                            UserSettings.MAX_VISION_RESOLUTION_PX.toFloat(),
+                        steps = 5,
+                        modifier = Modifier.testTag("slider_vision_resolution")
+                    )
+
+                    Text(
                         text = "${stringResource(R.string.overlay_opacity_title)}: ${(settings.overlayOpacity * 100).roundToInt()}%",
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextPrimary
@@ -354,10 +415,26 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         SidePreference.entries.forEach { side ->
+                            val selectedSide = settings.sidePreference == side
                             FilterChip(
-                                selected = settings.sidePreference == side,
+                                selected = selectedSide,
                                 onClick = { onSidePreferenceChange(side) },
-                                label = { Text(stringResource(side.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = stringResource(side.labelRes),
+                                        color = if (selectedSide) EmeraldBright else TextPrimary
+                                    )
+                                },
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedSide,
+                                    borderColor = ObsidianCardBorder,
+                                    selectedBorderColor = EmeraldBright
+                                ),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = DarkBoxBg,
+                                    selectedContainerColor = DarkBoxBg
+                                ),
                                 modifier = Modifier.testTag("chip_side_${side.name}")
                             )
                         }
@@ -368,8 +445,8 @@ fun SettingsScreen(
             // Modern Android Compatibility Diagnostics
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                border = BorderStroke(1.dp, ObsidianCardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(

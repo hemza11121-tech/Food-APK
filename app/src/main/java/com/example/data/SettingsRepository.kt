@@ -25,14 +25,20 @@ data class UserSettings(
     val searchDepth: Int = DEFAULT_SEARCH_DEPTH,
     val autoScanEnabled: Boolean = true,
     val scanIntervalMs: Long = DEFAULT_SCAN_INTERVAL_MS,
+    val visionResolutionPx: Int = DEFAULT_VISION_RESOLUTION_PX,
     val overlayOpacity: Float = 0.85f,
     val useScreenshotFallback: Boolean = true,
     val sidePreference: SidePreference = SidePreference.AUTO
 ) {
     companion object {
+        const val MIN_ELO = 500
+        const val MAX_ELO = 2500
         const val DEFAULT_TARGET_ELO = 1500
         const val DEFAULT_SEARCH_DEPTH = 5
         const val DEFAULT_SCAN_INTERVAL_MS = 350L
+        const val MIN_VISION_RESOLUTION_PX = 360
+        const val MAX_VISION_RESOLUTION_PX = 1080
+        const val DEFAULT_VISION_RESOLUTION_PX = 720
     }
 }
 
@@ -45,6 +51,7 @@ class SettingsRepository(private val context: Context) {
         val SEARCH_DEPTH = intPreferencesKey("search_depth")
         val AUTO_SCAN_ENABLED = booleanPreferencesKey("auto_scan_enabled")
         val SCAN_INTERVAL_MS = longPreferencesKey("scan_interval_ms")
+        val VISION_RESOLUTION_PX = intPreferencesKey("vision_resolution_px")
         val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
         val USE_SCREENSHOT_FALLBACK = booleanPreferencesKey("use_screenshot_fallback")
         val SIDE_PREFERENCE = stringPreferencesKey("side_preference")
@@ -66,10 +73,14 @@ class SettingsRepository(private val context: Context) {
         UserSettings(
             appLanguage = language,
             engineProvider = provider,
-            targetElo = (prefs[Keys.TARGET_ELO] ?: UserSettings.DEFAULT_TARGET_ELO).coerceIn(800, 2800),
+            targetElo = (prefs[Keys.TARGET_ELO] ?: UserSettings.DEFAULT_TARGET_ELO)
+                .coerceIn(UserSettings.MIN_ELO, UserSettings.MAX_ELO),
             searchDepth = (prefs[Keys.SEARCH_DEPTH] ?: UserSettings.DEFAULT_SEARCH_DEPTH).coerceIn(2, 15),
             autoScanEnabled = prefs[Keys.AUTO_SCAN_ENABLED] ?: true,
-            scanIntervalMs = (prefs[Keys.SCAN_INTERVAL_MS] ?: UserSettings.DEFAULT_SCAN_INTERVAL_MS).coerceIn(150L, 4000L),
+            scanIntervalMs = (prefs[Keys.SCAN_INTERVAL_MS] ?: UserSettings.DEFAULT_SCAN_INTERVAL_MS)
+                .coerceIn(150L, 4000L),
+            visionResolutionPx = (prefs[Keys.VISION_RESOLUTION_PX] ?: UserSettings.DEFAULT_VISION_RESOLUTION_PX)
+                .coerceIn(UserSettings.MIN_VISION_RESOLUTION_PX, UserSettings.MAX_VISION_RESOLUTION_PX),
             overlayOpacity = (prefs[Keys.OVERLAY_OPACITY] ?: 0.85f).coerceIn(0.40f, 1.0f),
             useScreenshotFallback = prefs[Keys.USE_SCREENSHOT_FALLBACK] ?: true,
             sidePreference = sidePref
@@ -85,7 +96,9 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setTargetElo(elo: Int) {
-        context.dataStore.edit { it[Keys.TARGET_ELO] = elo.coerceIn(800, 2800) }
+        context.dataStore.edit {
+            it[Keys.TARGET_ELO] = elo.coerceIn(UserSettings.MIN_ELO, UserSettings.MAX_ELO)
+        }
     }
 
     suspend fun setSearchDepth(depth: Int) {
@@ -98,6 +111,15 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setScanIntervalMs(intervalMs: Long) {
         context.dataStore.edit { it[Keys.SCAN_INTERVAL_MS] = intervalMs.coerceIn(150L, 4000L) }
+    }
+
+    suspend fun setVisionResolutionPx(resolutionPx: Int) {
+        context.dataStore.edit {
+            it[Keys.VISION_RESOLUTION_PX] = resolutionPx.coerceIn(
+                UserSettings.MIN_VISION_RESOLUTION_PX,
+                UserSettings.MAX_VISION_RESOLUTION_PX
+            )
+        }
     }
 
     suspend fun setOverlayOpacity(opacity: Float) {

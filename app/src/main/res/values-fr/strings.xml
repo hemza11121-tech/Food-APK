@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Chess Vision</string>
+    <string name="app_name">AI Chess View</string>
     <string name="accessibility_service_label">Analyseur d\'échiquier</string>
     <string name="accessibility_service_description">Lit en continu les échiquiers affichés à l\'écran via le service d\'accessibilité ou la capture d\'écran pour analyser la position et afficher le meilleur coup en superposition.</string>
 
@@ -80,8 +80,10 @@
     <string name="target_elo_title">Force cible (Elo)</string>
     <string name="target_elo_max">Max (GM)</string>
     <string name="target_elo_1500_badge">1500 Elo (Club)</string>
-    <string name="target_elo_subtitle">Simule un niveau de club à ~1500 Elo avec réponse rapide</string>
+    <string name="target_elo_subtitle">Personnalisez la force entre 500 et 2500 Elo (1500 par défaut) avec connexion API rapide</string>
     <string name="scan_interval_title">Intervalle d\'analyse auto</string>
+    <string name="vision_resolution_title">Résolution de vision directe</string>
+    <string name="vision_resolution_subtitle">Ajustez la résolution (360–1080 px) entre réactivité maximale et netteté de l\'échiquier</string>
     <string name="overlay_opacity_title">Opacité de la superposition</string>
     <string name="auto_scan_title">Analyse continue automatique lors des changements d\'écran</string>
     <string name="use_screenshot_fallback_title">Utiliser la capture d\'écran (Android 11+) si les libellés sont absents</string>

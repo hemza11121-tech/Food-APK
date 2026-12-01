@@ -520,6 +520,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsRepository.setScanIntervalMs(intervalMs) }
     }
 
+    fun updateVisionResolutionPx(resolutionPx: Int) {
+        viewModelScope.launch { settingsRepository.setVisionResolutionPx(resolutionPx) }
+    }
+
     fun updateOverlayOpacity(opacity: Float) {
         viewModelScope.launch { settingsRepository.setOverlayOpacity(opacity) }
     }

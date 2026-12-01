@@ -6,10 +6,12 @@ import com.example.chess.EngineAnalysis
 import com.example.chess.EngineProvider
 import com.example.chess.UciMove
 import com.example.chess.UiText
+import com.example.data.UserSettings
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -27,6 +29,8 @@ class ChessEngineRepository {
         .build()
 
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectionPool(ConnectionPool(4, 30, TimeUnit.SECONDS))
+        .retryOnConnectionFailure(true)
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(7, TimeUnit.SECONDS)
         .writeTimeout(5, TimeUnit.SECONDS)
@@ -66,9 +70,9 @@ class ChessEngineRepository {
         fen: String,
         provider: EngineProvider,
         depth: Int,
-        targetElo: Int = 1500
+        targetElo: Int = UserSettings.DEFAULT_TARGET_ELO
     ): Result<EngineAnalysis> = withContext(Dispatchers.IO) {
-        val clampedElo = targetElo.coerceIn(800, 2800)
+        val clampedElo = targetElo.coerceIn(UserSettings.MIN_ELO, UserSettings.MAX_ELO)
         val effectiveDepth = calibrateDepthForElo(clampedElo, depth)
         val cacheKey = "$fen|${provider.name}|$effectiveDepth|$clampedElo"
 
@@ -183,14 +187,15 @@ class ChessEngineRepository {
 
     companion object {
         fun calibrateDepthForElo(targetElo: Int, requestedDepth: Int): Int {
-            val clampedDepth = requestedDepth.coerceIn(2, 15)
+            val clampedDepth = requestedDepth.coerceIn(1, 15)
             return when {
-                targetElo >= 2600 -> clampedDepth
+                targetElo >= 2500 -> clampedDepth
                 targetElo >= 2100 -> minOf(clampedDepth, 10).coerceIn(6, 10)
                 targetElo >= 1700 -> minOf(clampedDepth, 7).coerceIn(4, 7)
                 targetElo >= 1350 -> minOf(clampedDepth, 5).coerceIn(3, 5)
-                targetElo >= 1050 -> minOf(clampedDepth, 3).coerceIn(2, 3)
-                else -> 2
+                targetElo >= 1000 -> minOf(clampedDepth, 3).coerceIn(2, 3)
+                targetElo >= 750 -> 2
+                else -> 1 // 500..749 Elo beginner simulation
             }
         }
 
@@ -206,8 +211,9 @@ class ChessEngineRepository {
             val maxCpDrop = when {
                 targetElo >= 2000 -> 25
                 targetElo >= 1700 -> 45
-                targetElo >= 1350 -> 75 // ~1500 Elo club play tolerance
-                else -> 130
+                targetElo >= 1350 -> 75
+                targetElo >= 900 -> 130
+                else -> 220 // 500..899 Elo beginner tolerance
             }
 
             val candidates = pvs.filter { pv ->
@@ -215,13 +221,13 @@ class ChessEngineRepository {
             }
             if (candidates.size <= 1) return topPv
 
-            // Pick a consistent human-like candidate from top PVs weighted by Elo
             val bucket = abs(fen.hashCode()) % 100
             val playBestPercent = when {
                 targetElo >= 2000 -> 82
                 targetElo >= 1700 -> 70
-                targetElo >= 1350 -> 58 // ~1500 Elo mixes best & solid secondary moves
-                else -> 40
+                targetElo >= 1350 -> 58
+                targetElo >= 900 -> 40
+                else -> 28
             }
             return if (bucket < playBestPercent) {
                 topPv

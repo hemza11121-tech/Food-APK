@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">كاشف الشطرنج</string>
+    <string name="app_name">AI Chess View</string>
     <string name="accessibility_service_label">محلل رقعة الشطرنج</string>
     <string name="accessibility_service_description">يقرأ محتوى رقعة الشطرنج الظاهرة على الشاشة عبر شجرة الوصول أو اللقطة الدورية لتحليل مواقع القطع واقتراح أفضل نقلة كتراكب مرئي.</string>
 
@@ -80,8 +80,10 @@
     <string name="target_elo_title">مستوى قوة التحليل (Elo)</string>
     <string name="target_elo_max">أقصى قوة (GM)</string>
     <string name="target_elo_1500_badge">1500 إيلو (نادي)</string>
-    <string name="target_elo_subtitle">يحاكي أداء لاعب بمستوى 1500 إيلو مع استجابة سريعة</string>
+    <string name="target_elo_subtitle">تخصيص قوة التحليل بين 500 و2500 إيلو (الافتراضي 1500 إيلو) مع اتصال سريع ومستقر</string>
     <string name="scan_interval_title">فترة الفحص التلقائي للشاشة</string>
+    <string name="vision_resolution_title">دقة الرؤية المباشرة للشاشة</string>
+    <string name="vision_resolution_subtitle">اضبط الدقة بين 360 و1080 بكسل للموازنة بين أقصى سرعة استجابة ووضوح الرقعة</string>
     <string name="overlay_opacity_title">شفافية التراكب المرئي</string>
     <string name="auto_scan_title">التحليل المستمر التلقائي عند تغير الشاشة</string>
     <string name="use_screenshot_fallback_title">استخدام لقطة الشاشة (Android 11+) عند عدم توفر نصوص الوصول</string>

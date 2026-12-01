@@ -327,6 +327,10 @@ class ChessAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !isServiceActive) return null
         val executor = screenshotExecutor ?: return null
         if (executor.isShutdown) return null
+        val targetMaxDim = currentSettings.visionResolutionPx.coerceIn(
+            UserSettings.MIN_VISION_RESOLUTION_PX,
+            UserSettings.MAX_VISION_RESOLUTION_PX
+        )
 
         return suspendCancellableCoroutine { cont ->
             runCatching {
@@ -339,7 +343,7 @@ class ChessAccessibilityService : AccessibilityService() {
                             val softCopy = try {
                                 val hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, screenshot.colorSpace)
                                 try {
-                                    hwBitmap?.let { downscaleIfNeeded(it) }
+                                    hwBitmap?.let { downscaleIfNeeded(it, targetMaxDim) }
                                 } finally {
                                     hwBitmap?.recycle()
                                 }
@@ -368,16 +372,16 @@ class ChessAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun downscaleIfNeeded(source: Bitmap): CapturedScreenshot? {
+    private fun downscaleIfNeeded(source: Bitmap, maxDimTarget: Int): CapturedScreenshot? {
         val copy = source.copy(Bitmap.Config.ARGB_8888, false) ?: return null
         val origW = copy.width
         val origH = copy.height
         val maxDim = maxOf(origW, origH)
-        if (maxDim <= VISION_MAX_DIM || origW <= 0 || origH <= 0) {
+        if (maxDim <= maxDimTarget || origW <= 0 || origH <= 0) {
             return CapturedScreenshot(copy, 1f, 1f)
         }
 
-        val scale = VISION_MAX_DIM.toFloat() / maxDim.toFloat()
+        val scale = maxDimTarget.toFloat() / maxDim.toFloat()
         val targetW = (origW * scale).toInt().coerceAtLeast(240)
         val targetH = (origH * scale).toInt().coerceAtLeast(240)
         return try {
@@ -396,6 +400,5 @@ class ChessAccessibilityService : AccessibilityService() {
     companion object {
         private const val MIN_AUTO_SCREENSHOT_INTERVAL_MS = 650L
         private const val SCREENSHOT_TIMEOUT_MS = 1400L
-        private const val VISION_MAX_DIM = 720
     }
 }

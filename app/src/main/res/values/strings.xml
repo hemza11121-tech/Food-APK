@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Chess Vision</string>
+    <string name="app_name">AI Chess View</string>
     <string name="accessibility_service_label">Chess Board Analyzer</string>
     <string name="accessibility_service_description">Continuously reads on-screen chess boards via Accessibility tree or screen capture to analyze piece positions and display the best move as a visual overlay.</string>
 
@@ -80,8 +80,10 @@
     <string name="target_elo_title">Target Strength (Elo)</string>
     <string name="target_elo_max">Max (GM)</string>
     <string name="target_elo_1500_badge">1500 Elo (Club)</string>
-    <string name="target_elo_subtitle">Simulates human club play at ~1500 Elo with fast tactical responses</string>
+    <string name="target_elo_subtitle">Customize engine strength from 500 to 2500 Elo (default 1500 Elo) with fast pooled API responses</string>
     <string name="scan_interval_title">Auto-Scan Interval</string>
+    <string name="vision_resolution_title">Live Vision Resolution</string>
+    <string name="vision_resolution_subtitle">Adjust screen capture resolution (360–1080 px) to balance fastest speed vs board detail</string>
     <string name="overlay_opacity_title">Visual Overlay Opacity</string>
     <string name="auto_scan_title">Continuous auto-analysis on screen changes</string>
     <string name="use_screenshot_fallback_title">Use screen capture (Android 11+) when accessibility labels are unavailable</string>

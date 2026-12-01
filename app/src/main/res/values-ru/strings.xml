@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Chess Vision</string>
+    <string name="app_name">AI Chess View</string>
     <string name="accessibility_service_label">Анализатор шахматной доски</string>
     <string name="accessibility_service_description">Непрерывно считывает шахматную доску с экрана через службу специальных возможностей или снимок экрана, анализирует позицию и показывает лучший ход в виде оверлея.</string>
 
@@ -80,8 +80,10 @@
     <string name="target_elo_title">Сила анализа (Elo)</string>
     <string name="target_elo_max">Макс. (GM)</string>
     <string name="target_elo_1500_badge">1500 Эло (Клуб)</string>
-    <string name="target_elo_subtitle">Имитация игры уровня 1500 Эло с быстрым откликом</string>
+    <string name="target_elo_subtitle">Настройка силы игры от 500 до 2500 Эло (по умолчанию 1500) с быстрым откликом API</string>
     <string name="scan_interval_title">Интервал автосканирования</string>
+    <string name="vision_resolution_title">Разрешение захвата экрана</string>
+    <string name="vision_resolution_subtitle">Настройте разрешение (360–1080 пикс.) для баланса максимальной скорости и чёткости</string>
     <string name="overlay_opacity_title">Прозрачность оверлея</string>
     <string name="auto_scan_title">Непрерывный автоанализ при изменении экрана</string>
     <string name="use_screenshot_fallback_title">Снимок экрана (Android 11+), если метки недоступны</string>

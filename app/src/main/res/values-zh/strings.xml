@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Chess Vision</string>
+    <string name="app_name">AI Chess View</string>
     <string name="accessibility_service_label">棋盘分析器</string>
     <string name="accessibility_service_description">通过无障碍服务或屏幕截图持续读取屏幕上的国际象棋棋盘，分析棋子位置并通过悬浮层显示最佳走法。</string>
 
@@ -80,8 +80,10 @@
     <string name="target_elo_title">目标棋力 (Elo)</string>
     <string name="target_elo_max">最高 (GM)</string>
     <string name="target_elo_1500_badge">1500 Elo（俱乐部）</string>
-    <string name="target_elo_subtitle">模拟约 1500 Elo 水平并加快响应速度</string>
+    <string name="target_elo_subtitle">在 500 至 2500 Elo 之间自定义分析棋力（默认 1500），并保持高速连接响应</string>
     <string name="scan_interval_title">自动扫描间隔</string>
+    <string name="vision_resolution_title">实时屏幕视觉分辨率</string>
+    <string name="vision_resolution_subtitle">在 360–1080 像素间调节，兼顾最快响应速度与棋盘细节</string>
     <string name="overlay_opacity_title">悬浮层透明度</string>
     <string name="auto_scan_title">屏幕变化时自动持续分析</string>
     <string name="use_screenshot_fallback_title">无无障碍标签时使用屏幕截图 (Android 11+)</string>

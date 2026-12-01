@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,14 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,16 +78,13 @@ import com.example.chess.UiText
 import com.example.ui.PermissionStatus
 import com.example.ui.components.ChessBoardView
 import com.example.ui.theme.CrimsonError
+import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
-import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
-import com.example.ui.theme.GoldContainer
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ObsidianCardBorder
-import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.ObsidianSurfaceVariant
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
@@ -146,7 +141,8 @@ fun DashboardScreen(
 
             AnimatedVisibility(visible = resolvedError != null) {
                 Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
+                    color = DarkBoxBg,
+                    border = BorderStroke(1.dp, CrimsonError),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -180,7 +176,11 @@ fun DashboardScreen(
                     color = TextPrimary
                 )
                 Surface(
-                    color = if (permissions.allCoreGranted) EmeraldContainer else GoldContainer,
+                    color = DarkBoxBg,
+                    border = BorderStroke(
+                        1.dp,
+                        if (permissions.allCoreGranted) EmeraldBright else GoldAccent
+                    ),
                     shape = RoundedCornerShape(50)
                 ) {
                     Text(
@@ -245,8 +245,8 @@ private fun RecentMovesSummaryCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+        border = BorderStroke(1.dp, ObsidianCardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -290,7 +290,8 @@ private fun RecentMovesSummaryCard(
                 ) {
                     recentMoves.takeLast(8).forEach { move ->
                         Surface(
-                            color = ObsidianSurfaceVariant,
+                            color = DarkBoxBg,
+                            border = BorderStroke(1.dp, ObsidianCardBorder),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
@@ -325,41 +326,26 @@ private fun HeroStatusCard(
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+        border = BorderStroke(1.dp, ObsidianCardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(152.dp)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_chess_hero),
-                    contentDescription = stringResource(R.string.hero_title),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    ObsidianBg.copy(alpha = 0.25f),
-                                    ObsidianSurface.copy(alpha = 0.96f)
-                                )
-                            )
-                        )
-                )
-
                 Surface(
-                    color = if (isServiceActive) EmeraldContainer else GoldContainer,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
+                    color = DarkBoxBg,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isServiceActive) EmeraldBright else GoldAccent
+                    ),
+                    shape = RoundedCornerShape(50)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -384,24 +370,21 @@ private fun HeroStatusCard(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                ) {
+                Box {
                     Surface(
-                        color = ObsidianBg.copy(alpha = 0.85f),
+                        color = DarkBoxBg,
                         shape = RoundedCornerShape(50),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(50))
                             .clickable { langMenuExpanded = true }
                             .testTag("btn_quick_language")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Language,
@@ -420,7 +403,8 @@ private fun HeroStatusCard(
 
                     DropdownMenu(
                         expanded = langMenuExpanded,
-                        onDismissRequest = { langMenuExpanded = false }
+                        onDismissRequest = { langMenuExpanded = false },
+                        containerColor = ObsidianBg.copy(alpha = 0.92f)
                     ) {
                         AppLanguage.entries.forEach { lang ->
                             DropdownMenuItem(
@@ -434,7 +418,10 @@ private fun HeroStatusCard(
                                             fontFamily = JetBrainsMonoFontFamily,
                                             color = EmeraldBright
                                         )
-                                        Text(text = lang.nativeName)
+                                        Text(
+                                            text = lang.nativeName,
+                                            color = TextPrimary
+                                        )
                                     }
                                 },
                                 trailingIcon = {
@@ -455,131 +442,142 @@ private fun HeroStatusCard(
                         }
                     }
                 }
+            }
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.hero_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary
+                )
+                Text(
+                    text = stringResource(R.string.hero_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            Surface(
+                color = DarkBoxBg,
+                border = BorderStroke(1.dp, ObsidianCardBorder),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (isAnalyzing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = EmeraldBright
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = EmeraldBright,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
-                        text = stringResource(R.string.hero_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.hero_subtitle),
+                        text = statusMessage,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    color = ObsidianSurfaceVariant,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (isAnalyzing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = EmeraldBright
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Visibility,
-                                contentDescription = null,
-                                tint = EmeraldBright,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = statusMessage,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = if (isServiceActive) onStopService else onStartService,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isServiceActive) CrimsonError else EmeraldPrimary,
-                            contentColor = if (isServiceActive) Color.White else ObsidianBg
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("btn_toggle_service")
-                    ) {
-                        Icon(
-                            imageVector = if (isServiceActive) Icons.Default.Stop else Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(
-                                if (isServiceActive) R.string.btn_stop_service else R.string.btn_start_service
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = onAnalyzeNow,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("btn_analyze_now")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.btn_analyze_now))
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = onPreviewOverlay,
+                Button(
+                    onClick = if (isServiceActive) onStopService else onStartService,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DarkBoxBg,
+                        contentColor = if (isServiceActive) CrimsonError else EmeraldBright
+                    ),
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (isServiceActive) CrimsonError else EmeraldBright
+                    ),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .height(48.dp)
-                        .testTag("btn_preview_overlay")
+                        .testTag("btn_toggle_service")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Layers,
+                        imageVector = if (isServiceActive) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (isServiceActive) R.string.btn_stop_service else R.string.btn_start_service
+                        ),
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onAnalyzeNow,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = DarkBoxBg,
+                        contentColor = TextPrimary
+                    ),
+                    border = BorderStroke(1.dp, ObsidianCardBorder),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("btn_analyze_now")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
                         contentDescription = null,
                         tint = EmeraldBright,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.btn_toggle_overlay_demo),
-                        color = EmeraldBright
+                        text = stringResource(R.string.btn_analyze_now),
+                        color = TextPrimary
                     )
                 }
+            }
+
+            OutlinedButton(
+                onClick = onPreviewOverlay,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = DarkBoxBg,
+                    contentColor = EmeraldBright
+                ),
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.75f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("btn_preview_overlay")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Layers,
+                    contentDescription = null,
+                    tint = EmeraldBright,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.btn_toggle_overlay_demo),
+                    color = TextPrimary
+                )
             }
         }
     }
@@ -596,10 +594,10 @@ private fun PermissionChecklistCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-        border = androidx.compose.foundation.BorderStroke(
+        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+        border = BorderStroke(
             1.dp,
-            if (granted) EmeraldPrimary.copy(alpha = 0.45f) else ObsidianCardBorder
+            if (granted) EmeraldPrimary.copy(alpha = 0.65f) else ObsidianCardBorder
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -611,7 +609,8 @@ private fun PermissionChecklistCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                color = if (granted) EmeraldContainer else ObsidianSurfaceVariant,
+                color = DarkBoxBg,
+                border = BorderStroke(1.dp, if (granted) EmeraldBright.copy(alpha = 0.65f) else ObsidianCardBorder),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.size(44.dp)
             ) {
@@ -639,7 +638,8 @@ private fun PermissionChecklistCard(
 
             if (granted) {
                 Surface(
-                    color = EmeraldContainer,
+                    color = DarkBoxBg,
+                    border = BorderStroke(1.dp, EmeraldBright.copy(alpha = 0.7f)),
                     shape = RoundedCornerShape(50)
                 ) {
                     Row(
@@ -663,12 +663,20 @@ private fun PermissionChecklistCard(
             } else {
                 Button(
                     onClick = onEnableClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DarkBoxBg,
+                        contentColor = TextPrimary
+                    ),
+                    border = BorderStroke(1.5.dp, EmeraldBright),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag(testTag)
                 ) {
-                    Text(text = stringResource(R.string.action_enable))
+                    Text(
+                        text = stringResource(R.string.action_enable),
+                        color = TextPrimary
+                    )
                 }
             }
         }
@@ -682,8 +690,8 @@ private fun LiveAnalysisCard(
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianCardBorder),
+        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+        border = BorderStroke(1.dp, ObsidianCardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -701,14 +709,15 @@ private fun LiveAnalysisCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(ObsidianSurfaceVariant)
+                        .background(DarkBoxBg)
+                        .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
                         .padding(20.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(R.string.no_move_yet),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = TextPrimary
                     )
                 }
             } else {
@@ -742,11 +751,12 @@ private fun LiveAnalysisCard(
                                 text = lastAnalysis.continuation,
                                 fontFamily = JetBrainsMonoFontFamily,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = EmeraldBright,
+                                color = TextPrimary,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(ObsidianSurfaceVariant)
+                                    .background(DarkBoxBg)
+                                    .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
                                     .padding(10.dp)
                             )
                         }
@@ -766,12 +776,12 @@ private fun LiveAnalysisCard(
                             text = lastDetection.fen,
                             fontFamily = JetBrainsMonoFontFamily,
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextSecondary,
+                            color = TextPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(ObsidianBg)
-                                .border(1.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
+                                .background(DarkBoxBg)
+                                .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
                                 .padding(10.dp)
                         )
                     }
@@ -799,7 +809,8 @@ private fun MetricChip(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(ObsidianSurfaceVariant)
+            .background(DarkBoxBg)
+            .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(14.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

@@ -73,26 +73,46 @@ class ChessFenEngineTest {
     }
 
     @Test
-    fun eloCalibration_1500EloDefaultsToFastClubStrength() {
+    fun eloCalibration_500To2500RangeAndVisionResolutionDefaults() {
         val defaults = com.example.data.UserSettings()
+        assertEquals(500, com.example.data.UserSettings.MIN_ELO)
+        assertEquals(2500, com.example.data.UserSettings.MAX_ELO)
         assertEquals(1500, defaults.targetElo)
         assertEquals(5, defaults.searchDepth)
         assertEquals(350L, defaults.scanIntervalMs)
+        assertEquals(360, com.example.data.UserSettings.MIN_VISION_RESOLUTION_PX)
+        assertEquals(1080, com.example.data.UserSettings.MAX_VISION_RESOLUTION_PX)
+        assertEquals(720, defaults.visionResolutionPx)
 
+        assertEquals(1, com.example.network.ChessEngineRepository.calibrateDepthForElo(500, 12))
         assertEquals(5, com.example.network.ChessEngineRepository.calibrateDepthForElo(1500, 12))
         assertEquals(5, com.example.network.ChessEngineRepository.calibrateDepthForElo(1500, 5))
-        assertEquals(12, com.example.network.ChessEngineRepository.calibrateDepthForElo(2800, 12))
+        assertEquals(12, com.example.network.ChessEngineRepository.calibrateDepthForElo(2500, 12))
 
         val pvs = listOf(
             com.example.network.LichessPv(moves = "e2e4", cp = 35, mate = null),
             com.example.network.LichessPv(moves = "d2d4", cp = 20, mate = null),
             com.example.network.LichessPv(moves = "a2a3", cp = -180, mate = null)
         )
-        val chosen = com.example.network.ChessEngineRepository.selectPvForElo(
+        val chosenClub = com.example.network.ChessEngineRepository.selectPvForElo(
             pvs = pvs,
             targetElo = 1500,
             fen = ChessFenEngine.STARTING_FEN
         )
-        assertEquals(true, chosen.moves == "e2e4" || chosen.moves == "d2d4")
+        assertEquals(true, chosenClub.moves == "e2e4" || chosenClub.moves == "d2d4")
+
+        val chosenGm = com.example.network.ChessEngineRepository.selectPvForElo(
+            pvs = pvs,
+            targetElo = 2500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals("e2e4", chosenGm.moves)
+
+        val chosenBeginner = com.example.network.ChessEngineRepository.selectPvForElo(
+            pvs = pvs,
+            targetElo = 500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals(true, chosenBeginner.moves in listOf("e2e4", "d2d4", "a2a3"))
     }
 }
