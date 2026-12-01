@@ -95,8 +95,6 @@ object ScreenCaptureBoardAnalyzer {
         val regularity: Float
     )
 
-    internal var lastDebug: String = ""
-
     fun detectBoardBoundsFromBitmap(bitmap: Bitmap): Rect? {
         if (bitmap.isRecycled) return null
         val width = bitmap.width
@@ -196,7 +194,6 @@ object ScreenCaptureBoardAnalyzer {
                     finalTop = (midY - finalSize / 2).coerceIn(0, (height - finalSize).coerceAtLeast(0))
                 }
 
-                lastDebug = "w=$width h=$height estLeft=$estLeft estWidth=$estWidth clusterY=${bestCluster.axisPos} rowCands=${rowCandidates.size} colCands=$colCandidates matched=$matchedVertical finalTop=$finalTop finalSize=$finalSize"
                 val finalLeft = estLeft.coerceIn(0, (width - finalSize).coerceAtLeast(0))
                 return Rect(finalLeft, finalTop, finalLeft + finalSize, finalTop + finalSize)
             }
@@ -325,8 +322,8 @@ object ScreenCaptureBoardAnalyzer {
         if (rawStart < -tolerance || rawStart + boardSize > axisLimit + tolerance) return null
 
         val clampedStart = rawStart.coerceIn(0, (axisLimit - boardSize).coerceAtLeast(0))
-        val bonus = if (isFullBorderRun) 0.7f else 1.0f
-        return SpanQuad(clampedStart, boardSize, avgStep, normalizedErr * bonus)
+        val spanScore = normalizedErr + (if (isFullBorderRun) 0f else 0.015f)
+        return SpanQuad(clampedStart, boardSize, avgStep, spanScore)
     }
 
     private fun clusterHorizontalCandidates(candidates: List<EdgeSpanCandidate>): EdgeSpanCandidate? {

@@ -2,9 +2,7 @@ package com.example
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -93,18 +91,22 @@ class ExampleRobolectricTest {
             boardSize: Int
         ): Bitmap {
             val bmp = Bitmap.createBitmap(screenW, screenH, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            canvas.drawColor(Color.rgb(22, 26, 34))
-            val lightPaint = Paint().apply { color = Color.rgb(238, 224, 198) }
-            val darkPaint = Paint().apply { color = Color.rgb(118, 150, 86) }
+            val bgColor = Color.rgb(22, 26, 34)
+            val lightColor = Color.rgb(238, 224, 198)
+            val darkColor = Color.rgb(118, 150, 86)
+            val pixels = IntArray(screenW * screenH) { bgColor }
             val sq = boardSize / 8f
-            for (r in 0..7) {
-                for (c in 0..7) {
-                    val l = boardLeft + c * sq
-                    val t = boardTop + r * sq
-                    canvas.drawRect(l, t, l + sq, t + sq, if ((r + c) % 2 == 0) lightPaint else darkPaint)
+            val boardRight = (boardLeft + boardSize).coerceAtMost(screenW)
+            val boardBottom = (boardTop + boardSize).coerceAtMost(screenH)
+            for (y in boardTop.coerceAtLeast(0) until boardBottom) {
+                val r = ((y - boardTop) / sq).toInt().coerceIn(0, 7)
+                val rowOffset = y * screenW
+                for (x in boardLeft.coerceAtLeast(0) until boardRight) {
+                    val c = ((x - boardLeft) / sq).toInt().coerceIn(0, 7)
+                    pixels[rowOffset + x] = if ((r + c) % 2 == 0) lightColor else darkColor
                 }
             }
+            bmp.setPixels(pixels, 0, screenW, 0, 0, screenW, screenH)
             return bmp
         }
 
@@ -113,8 +115,8 @@ class ExampleRobolectricTest {
         val pRect = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(portrait)
         portrait.recycle()
         assertNotNull(pRect)
-        assertTrue("Portrait rect=$pRect", abs(pRect!!.left - 36) <= 32)
-        assertTrue("Portrait top rect=$pRect debug=${ScreenCaptureBoardAnalyzer.lastDebug}", abs(pRect.top - 360) <= 40)
+        assertTrue("Portrait left rect=$pRect", abs(pRect!!.left - 36) <= 32)
+        assertTrue("Portrait top rect=$pRect", abs(pRect.top - 360) <= 40)
         assertTrue("Portrait size rect=$pRect", abs(pRect.width() - 648) <= 40)
 
         // 2. Landscape / Tablet with off-center left-aligned board (1600x900)
@@ -123,7 +125,7 @@ class ExampleRobolectricTest {
         tablet.recycle()
         assertNotNull(tRect)
         assertTrue("Expected off-center left near 48, got $tRect", abs(tRect!!.left - 48) <= 40)
-        assertTrue("Expected top near 52, got $tRect (p=$pRect)", abs(tRect.top - 52) <= 40)
+        assertTrue("Expected top near 52, got $tRect", abs(tRect.top - 52) <= 40)
         assertTrue("Expected size near 800, got $tRect", abs(tRect.width() - 800) <= 48)
 
         // 3. Compact narrow screen (360x640)
@@ -131,7 +133,7 @@ class ExampleRobolectricTest {
         val cRect = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(compact)
         compact.recycle()
         assertNotNull(cRect)
-        assertTrue("Compact rect=$cRect", abs(cRect!!.left - 20) <= 24)
+        assertTrue("Compact left rect=$cRect", abs(cRect!!.left - 20) <= 24)
         assertTrue("Compact top rect=$cRect", abs(cRect.top - 160) <= 32)
         assertTrue("Compact size rect=$cRect", abs(cRect.width() - 320) <= 32)
     }

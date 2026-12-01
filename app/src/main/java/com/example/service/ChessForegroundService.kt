@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -21,6 +22,7 @@ import com.example.data.LocaleHelper
 import com.example.data.SettingsRepository
 import com.example.data.UserSettings
 import com.example.overlay.ChessOverlayManager
+import com.example.vision.ScreenMetricsResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -164,6 +166,32 @@ class ChessForegroundService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (isServiceDestroyed) return
+        ChessAssistantStateHolder.updateScreenMetrics(
+            ScreenMetricsResolver.fromConfiguration(this, newConfig)
+        )
+        if (!ChessAssistantStateHolder.isAccessibilityConnected.value &&
+            ChessAssistantStateHolder.isOverlayVisible.value &&
+            ChessOverlayManager.canShowOverlay(this, fromAccessibilityService = false)
+        ) {
+            val analysis = ChessAssistantStateHolder.lastAnalysis.value
+            val detection = ChessAssistantStateHolder.lastDetection.value
+            ChessOverlayManager.showOrUpdate(
+                context = this,
+                fromAccessibilityService = false,
+                analysis = analysis,
+                boardBounds = detection?.boardBounds,
+                whiteAtBottom = ChessAssistantStateHolder.whiteAtBottomOverride.value
+                    ?: detection?.whiteAtBottom
+                    ?: true,
+                arrowVisible = ChessAssistantStateHolder.isArrowVisible.value,
+                opacity = latestSettings.overlayOpacity
+            )
+        }
     }
 
     override fun onDestroy() {
