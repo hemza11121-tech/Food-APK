@@ -2,6 +2,9 @@ package com.example
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,12 +20,15 @@ import com.example.vision.AccessibilityBoardParser
 import com.example.vision.ScreenCaptureBoardAnalyzer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -75,6 +81,59 @@ class ExampleRobolectricTest {
                 activeColorHint = PieceColor.WHITE
             )
         )
+    }
+
+    @Test
+    fun `screen capture analyzer adapts automatically to portrait, off-center landscape tablet, and compact screens`() {
+        fun createScreenWithBoard(
+            screenW: Int,
+            screenH: Int,
+            boardLeft: Int,
+            boardTop: Int,
+            boardSize: Int
+        ): Bitmap {
+            val bmp = Bitmap.createBitmap(screenW, screenH, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.drawColor(Color.rgb(22, 26, 34))
+            val lightPaint = Paint().apply { color = Color.rgb(238, 224, 198) }
+            val darkPaint = Paint().apply { color = Color.rgb(118, 150, 86) }
+            val sq = boardSize / 8f
+            for (r in 0..7) {
+                for (c in 0..7) {
+                    val l = boardLeft + c * sq
+                    val t = boardTop + r * sq
+                    canvas.drawRect(l, t, l + sq, t + sq, if ((r + c) % 2 == 0) lightPaint else darkPaint)
+                }
+            }
+            return bmp
+        }
+
+        // 1. Portrait phone (720x1440)
+        val portrait = createScreenWithBoard(720, 1440, boardLeft = 36, boardTop = 360, boardSize = 648)
+        val pRect = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(portrait)
+        portrait.recycle()
+        assertNotNull(pRect)
+        assertTrue("Portrait rect=$pRect", abs(pRect!!.left - 36) <= 32)
+        assertTrue("Portrait top rect=$pRect debug=${ScreenCaptureBoardAnalyzer.lastDebug}", abs(pRect.top - 360) <= 40)
+        assertTrue("Portrait size rect=$pRect", abs(pRect.width() - 648) <= 40)
+
+        // 2. Landscape / Tablet with off-center left-aligned board (1600x900)
+        val tablet = createScreenWithBoard(1600, 900, boardLeft = 48, boardTop = 52, boardSize = 800)
+        val tRect = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(tablet)
+        tablet.recycle()
+        assertNotNull(tRect)
+        assertTrue("Expected off-center left near 48, got $tRect", abs(tRect!!.left - 48) <= 40)
+        assertTrue("Expected top near 52, got $tRect (p=$pRect)", abs(tRect.top - 52) <= 40)
+        assertTrue("Expected size near 800, got $tRect", abs(tRect.width() - 800) <= 48)
+
+        // 3. Compact narrow screen (360x640)
+        val compact = createScreenWithBoard(360, 640, boardLeft = 20, boardTop = 160, boardSize = 320)
+        val cRect = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(compact)
+        compact.recycle()
+        assertNotNull(cRect)
+        assertTrue("Compact rect=$cRect", abs(cRect!!.left - 20) <= 24)
+        assertTrue("Compact top rect=$cRect", abs(cRect.top - 160) <= 32)
+        assertTrue("Compact size rect=$cRect", abs(cRect.width() - 320) <= 32)
     }
 
     @Test

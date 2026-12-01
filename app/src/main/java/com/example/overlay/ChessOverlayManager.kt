@@ -35,6 +35,7 @@ import com.example.chess.UiText
 import com.example.data.AssistantCommand
 import com.example.data.ChessAssistantStateHolder
 import com.example.data.LocaleHelper
+import com.example.vision.ScreenMetricsResolver
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -146,6 +147,7 @@ object ChessOverlayManager {
         // while reading localized text from localizedCtx.
         ensureArrowOverlay(uiContext, wm, overlayType, effectiveA11y)
         ensureHudOverlay(uiContext, localizedCtx, wm, overlayType)
+        clampHudInsideDisplay(uiContext, wm)
 
         arrowOverlayView?.updateState(
             move = if (arrowVisible) analysis?.bestMove else null,
@@ -157,6 +159,24 @@ object ChessOverlayManager {
         updateHudContent(localizedCtx, analysis, arrowVisible)
         val hasAnyView = arrowOverlayView != null || hudView != null
         ChessAssistantStateHolder.setOverlayVisible(hasAnyView)
+    }
+
+    private fun clampHudInsideDisplay(context: Context, wm: WindowManager) {
+        val view = hudView ?: return
+        val params = hudParams ?: return
+        if (view.windowToken == null) return
+        val metrics = ScreenMetricsResolver.resolve(context)
+        val estW = view.width.takeIf { it > 0 } ?: (metrics.density * 240f).toInt()
+        val estH = view.height.takeIf { it > 0 } ?: (metrics.density * 52f).toInt()
+        val maxX = (metrics.widthPx - estW).coerceAtLeast(0)
+        val maxY = (metrics.heightPx - estH).coerceAtLeast(0)
+        val clampedX = params.x.coerceIn(0, maxX)
+        val clampedY = params.y.coerceIn(0, maxY)
+        if (clampedX != params.x || clampedY != params.y) {
+            params.x = clampedX
+            params.y = clampedY
+            runCatching { wm.updateViewLayout(view, params) }
+        }
     }
 
     private fun resolveUiWindowContext(
@@ -275,8 +295,9 @@ object ChessOverlayManager {
     ) {
         if (hudView != null) return
 
-        val metrics = viewContext.resources.displayMetrics
-        val density = metrics.density
+        val screenMetrics = ScreenMetricsResolver.resolve(viewContext)
+        val density = screenMetrics.density
+        val isCompactNarrow = screenMetrics.widthDp < 360
         val touchSlop = ViewConfiguration.get(viewContext).scaledTouchSlop
         fun dp(value: Int): Int = (value * density).toInt()
 
@@ -284,11 +305,11 @@ object ChessOverlayManager {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(12), dp(8), dp(10), dp(8))
+            setPadding(dp(if (isCompactNarrow) 8 else 12), dp(6), dp(if (isCompactNarrow) 8 else 10), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#B80E1116"))
+                setColor(Color.parseColor("#800D3B7A"))
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.parseColor("#FF10B981"))
+                setStroke(dp(1), Color.parseColor("#FF22C55E"))
             }
             elevation = dp(8).toFloat()
         }
@@ -296,23 +317,23 @@ object ChessOverlayManager {
         val moveView = TextView(viewContext).apply {
             text = localizedCtx.getString(R.string.overlay_ready)
             setTextColor(Color.parseColor("#FFF3F4F6"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isCompactNarrow) 12.5f else 14f)
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(4), 0, dp(8), 0)
+            setPadding(dp(4), 0, dp(6), 0)
         }
 
         val evalView = TextView(viewContext).apply {
             text = "--"
             setTextColor(Color.parseColor("#FF34D399"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isCompactNarrow) 11f else 12f)
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#FF064E3B"))
                 cornerRadius = dp(10).toFloat()
             }
-            setPadding(dp(8), dp(3), dp(8), dp(3))
+            setPadding(dp(if (isCompactNarrow) 6 else 8), dp(3), dp(if (isCompactNarrow) 6 else 8), dp(3))
         }
 
         fun createActionBtn(iconRes: Int, desc: String, onClick: () -> Unit): ImageButton {
@@ -324,9 +345,9 @@ object ChessOverlayManager {
                     setColor(Color.parseColor("#FF1F2630"))
                     shape = GradientDrawable.OVAL
                 }
-                val size = dp(34)
+                val size = dp(if (isCompactNarrow) 30 else 34)
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                    marginStart = dp(6)
+                    marginStart = dp(if (isCompactNarrow) 4 else 6)
                 }
                 setOnClickListener { onClick() }
             }
@@ -374,8 +395,8 @@ object ChessOverlayManager {
         ).apply {
             // Always anchor to physical LEFT so rawX drag deltas align in both LTR and RTL (Arabic) locales
             gravity = Gravity.TOP or Gravity.LEFT
-            x = dp(16)
-            y = dp(90)
+            x = (screenMetrics.widthPx * 0.04f).toInt().coerceAtLeast(dp(10))
+            y = (screenMetrics.heightPx * 0.08f).toInt().coerceIn(dp(24), dp(96))
         }
 
         var initialX = 0
@@ -401,9 +422,9 @@ object ChessOverlayManager {
                         isDragging = true
                     }
                     if (isDragging && view === hudView && view.windowToken != null) {
-                        val dm = view.resources.displayMetrics
-                        val maxX = (dm.widthPixels - view.width).coerceAtLeast(0)
-                        val maxY = (dm.heightPixels - view.height).coerceAtLeast(0)
+                        val liveMetrics = ScreenMetricsResolver.resolve(view.context)
+                        val maxX = (liveMetrics.widthPx - view.width).coerceAtLeast(0)
+                        val maxY = (liveMetrics.heightPx - view.height).coerceAtLeast(0)
                         params.x = (initialX + dx.toInt()).coerceIn(0, maxX)
                         params.y = (initialY + dy.toInt()).coerceIn(0, maxY)
                         runCatching { wm.updateViewLayout(view, params) }
@@ -624,9 +645,11 @@ object ChessOverlayManager {
         }
 
         private fun defaultCenteredBoardBounds(): Rect {
-            val w = width.coerceAtLeast(720)
-            val h = height.coerceAtLeast(1280)
-            val size = (w * 0.88f).toInt()
+            val w = width.coerceAtLeast(360)
+            val h = height.coerceAtLeast(360)
+            val minDim = minOf(w, h)
+            val ratio = if (w > h) 0.78f else 0.88f
+            val size = (minDim * ratio).toInt()
             val left = (w - size) / 2
             val top = (h - size) / 2
             return Rect(left, top, left + size, top + size)

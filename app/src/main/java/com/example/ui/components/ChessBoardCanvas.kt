@@ -30,9 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -41,16 +39,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.chess.AnimatedMoveState
 import com.example.chess.ChessPiece
-import com.example.chess.PieceColor
 import com.example.chess.Square
 import com.example.chess.UciMove
 import com.example.ui.theme.BoardDarkSquare
@@ -124,9 +119,8 @@ fun ChessBoardView(
         ) {
             val squareSize = maxWidth / 8f
             val squareSizePx = with(density) { squareSize.toPx() }
-            val pieceFontSize = (squareSize.value * 0.64f).coerceAtLeast(8f).sp
-            val whiteOutlineStrokePx = with(density) { (squareSize * 0.085f).toPx().coerceIn(3f, 7.5f) }
-            val blackOutlineStrokePx = with(density) { (squareSize * 0.035f).toPx().coerceIn(1.5f, 3.5f) }
+            val coordFontSize = (squareSize.value * 0.22f).coerceIn(7f, 12f).sp
+            val coordPad = (squareSize * 0.05f).coerceIn(1.dp, 4.dp)
 
             Column(modifier = Modifier.fillMaxSize()) {
                 for (displayRow in 0..7) {
@@ -178,35 +172,33 @@ fun ChessBoardView(
                                 if (displayCol == 0) {
                                     Text(
                                         text = "${rank + 1}",
-                                        fontSize = 9.sp,
+                                        fontSize = coordFontSize,
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         color = coordColor,
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
-                                            .padding(2.dp)
+                                            .padding(coordPad)
                                     )
                                 }
                                 if (displayRow == 7) {
                                     Text(
                                         text = "${'a' + file}",
-                                        fontSize = 9.sp,
+                                        fontSize = coordFontSize,
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         color = coordColor,
                                         modifier = Modifier
                                             .align(Alignment.BottomEnd)
-                                            .padding(2.dp)
+                                            .padding(coordPad)
                                     )
                                 }
 
                                 val hideForAnimation = isAnimatingPiece && animatedMove.to == square
                                 if (piece != null && !hideForAnimation) {
-                                    ChessPieceGlyph(
+                                    ChessPieceVector(
                                         piece = piece,
-                                        fontSize = pieceFontSize,
-                                        whiteOutlineStrokePx = whiteOutlineStrokePx,
-                                        blackOutlineStrokePx = blackOutlineStrokePx
+                                        modifier = Modifier.fillMaxSize(0.88f)
                                     )
                                 }
                             }
@@ -237,11 +229,9 @@ fun ChessBoardView(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    ChessPieceGlyph(
+                    ChessPieceVector(
                         piece = animatedMove.piece,
-                        fontSize = pieceFontSize,
-                        whiteOutlineStrokePx = whiteOutlineStrokePx,
-                        blackOutlineStrokePx = blackOutlineStrokePx
+                        modifier = Modifier.fillMaxSize(0.88f)
                     )
                 }
             }
@@ -306,70 +296,6 @@ fun ChessBoardView(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ChessPieceGlyph(
-    piece: ChessPiece,
-    fontSize: TextUnit,
-    whiteOutlineStrokePx: Float,
-    blackOutlineStrokePx: Float
-) {
-    val solidGlyph = piece.type.blackUnicode
-
-    if (piece.color == PieceColor.WHITE) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = solidGlyph,
-                style = TextStyle(
-                    fontSize = fontSize,
-                    color = Color(0xFF1A1E24),
-                    drawStyle = Stroke(
-                        width = whiteOutlineStrokePx,
-                        join = StrokeJoin.Round
-                    ),
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.35f),
-                        offset = Offset(0f, 3f),
-                        blurRadius = 6f
-                    )
-                )
-            )
-            Text(
-                text = solidGlyph,
-                style = TextStyle(
-                    fontSize = fontSize,
-                    color = Color(0xFFFFFDF7)
-                )
-            )
-        }
-    } else {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = solidGlyph,
-                style = TextStyle(
-                    fontSize = fontSize,
-                    color = Color(0xFFE5E7EB).copy(alpha = 0.45f),
-                    drawStyle = Stroke(
-                        width = blackOutlineStrokePx,
-                        join = StrokeJoin.Round
-                    )
-                )
-            )
-            Text(
-                text = solidGlyph,
-                style = TextStyle(
-                    fontSize = fontSize,
-                    color = Color(0xFF171A20),
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 4f
-                    )
-                )
-            )
         }
     }
 }

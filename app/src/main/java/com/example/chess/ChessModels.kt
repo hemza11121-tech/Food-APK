@@ -140,6 +140,50 @@ data class AnimatedMoveState(
     val piece: ChessPiece
 )
 
+data class CastlingRights(
+    val whiteKingside: Boolean = true,
+    val whiteQueenside: Boolean = true,
+    val blackKingside: Boolean = true,
+    val blackQueenside: Boolean = true
+) {
+    fun toFenString(): String = buildString {
+        if (whiteKingside) append('K')
+        if (whiteQueenside) append('Q')
+        if (blackKingside) append('k')
+        if (blackQueenside) append('q')
+        if (isEmpty()) append('-')
+    }
+
+    companion object {
+        fun fromFenString(str: String?): CastlingRights {
+            val s = str?.trim().orEmpty()
+            if (s == "-" || s.isEmpty()) {
+                return CastlingRights(
+                    whiteKingside = false,
+                    whiteQueenside = false,
+                    blackKingside = false,
+                    blackQueenside = false
+                )
+            }
+            return CastlingRights(
+                whiteKingside = 'K' in s,
+                whiteQueenside = 'Q' in s,
+                blackKingside = 'k' in s,
+                blackQueenside = 'q' in s
+            )
+        }
+    }
+}
+
+data class FenBoardState(
+    val board: List<List<ChessPiece?>>,
+    val activeColor: PieceColor,
+    val castlingRights: CastlingRights,
+    val enPassantTarget: Square?,
+    val halfMoveClock: Int,
+    val fullMoveNumber: Int
+)
+
 data class MoveHistoryEntry(
     val id: Long,
     val plyNumber: Int,
@@ -152,7 +196,12 @@ data class MoveHistoryEntry(
     val evaluationText: String? = null,
     val resultingFen: String,
     val boardSnapshot: List<List<ChessPiece?>>,
-    val nextTurn: PieceColor
+    val nextTurn: PieceColor,
+    val castlingRightsAfter: CastlingRights = CastlingRights(),
+    val enPassantAfter: Square? = null,
+    val halfMoveClockAfter: Int = 0,
+    val fullMoveNumberAfter: Int = 1,
+    val timestampMs: Long = System.currentTimeMillis()
 )
 
 enum class DetectionMethod(@StringRes val labelRes: Int) {
@@ -192,5 +241,6 @@ data class EngineAnalysis(
     val provider: EngineProvider,
     val depth: Int,
     val fen: String,
+    val latencyMs: Long = 0L,
     val timestampMs: Long = System.currentTimeMillis()
 )

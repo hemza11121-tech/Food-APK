@@ -2,15 +2,16 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val ObsidianBg = Color(0xFF07090D)
-val ObsidianSurface = Color(0xFF090C11)
-val ObsidianSurfaceVariant = Color(0xFF0D1117)
-val DarkBoxBg = Color(0x26000000)
+val ObsidianBg = Color(0xFF07152B)
+val ObsidianSurface = Color(0x800D3B7A)
+val ObsidianSurfaceVariant = Color(0x80124791)
+val DarkBoxBg = Color(0x800D3B7A)
+val BlueDropdownBg = Color(0xE60A254E)
 val ObsidianCardBorder = Color(0xFF22C55E)
 
 val EmeraldPrimary = Color(0xFF22C55E)
 val EmeraldBright = Color(0xFF4ADE80)
-val EmeraldContainer = Color(0xFF064E3B)
+val EmeraldContainer = Color(0x991252A3)
 
 val GoldAccent = Color(0xFFFBBF24)
 val GoldContainer = Color(0xFF451A03)

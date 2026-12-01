@@ -138,5 +138,15 @@
     <string name="btn_undo_move">后退</string>
     <string name="btn_redo_move">前进</string>
     <string name="btn_jump_start">回到初始</string>
+    <string name="btn_jump_end">最新一步</string>
+    <string name="btn_clear_history">清空记录</string>
+    <string name="btn_copy_pgn">复制 PGN</string>
+    <string name="pgn_copied">已复制 PGN</string>
     <string name="eval_bar_label">局势评分</string>
+    <string name="compat_screen_dimensions">自动识别屏幕尺寸</string>
+    <string name="screen_class_compact">紧凑屏</string>
+    <string name="screen_class_medium">中等屏</string>
+    <string name="screen_class_expanded">展开大屏</string>
+    <string name="screen_orientation_landscape">横屏</string>
+    <string name="screen_orientation_portrait">竖屏</string>
 </resources>

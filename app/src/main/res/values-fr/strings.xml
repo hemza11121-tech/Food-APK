@@ -138,5 +138,15 @@
     <string name="btn_undo_move">Reculer</string>
     <string name="btn_redo_move">Avancer</string>
     <string name="btn_jump_start">Position initiale</string>
+    <string name="btn_jump_end">Dernier coup</string>
+    <string name="btn_clear_history">Effacer</string>
+    <string name="btn_copy_pgn">Copier PGN</string>
+    <string name="pgn_copied">PGN copié</string>
     <string name="eval_bar_label">Avantage</string>
+    <string name="compat_screen_dimensions">Dimensions d\'écran détectées</string>
+    <string name="screen_class_compact">Compact</string>
+    <string name="screen_class_medium">Moyen</string>
+    <string name="screen_class_expanded">Étendu</string>
+    <string name="screen_orientation_landscape">Paysage</string>
+    <string name="screen_orientation_portrait">Portrait</string>
 </resources>

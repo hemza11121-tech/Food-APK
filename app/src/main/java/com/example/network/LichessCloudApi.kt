@@ -2,7 +2,9 @@ package com.example.network
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.HEAD
 import retrofit2.http.Query
 
 @JsonClass(generateAdapter = true)
@@ -25,5 +27,8 @@ interface LichessCloudApi {
     suspend fun getCloudEval(
         @Query("fen") fen: String,
         @Query("multiPv") multiPv: Int = 1
-    ): LichessEvalResponse
+    ): Response<LichessEvalResponse>
+
+    @HEAD("api/cloud-eval")
+    suspend fun ping(): Response<Void>
 }

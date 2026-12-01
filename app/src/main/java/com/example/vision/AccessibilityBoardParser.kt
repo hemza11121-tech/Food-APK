@@ -48,6 +48,15 @@ object AccessibilityBoardParser {
     ): BoardDetectionResult? {
         if (root == null) return null
 
+        val rootBounds = Rect()
+        runCatching { root.getBoundsInScreen(rootBounds) }
+        val rootMinDim = minOf(
+            rootBounds.width().takeIf { it > 0 } ?: 1080,
+            rootBounds.height().takeIf { it > 0 } ?: 1080
+        )
+        val minBoardContainerPx = (rootMinDim * 0.28f).toInt().coerceIn(120, 320)
+        val minSquarePx = (minBoardContainerPx / 16).coerceIn(8, 16)
+
         val hits = mutableListOf<SquareNodeHit>()
         val candidateBoardContainers = mutableListOf<Rect>()
         val visited = intArrayOf(0)
@@ -56,6 +65,8 @@ object AccessibilityBoardParser {
             node = root,
             depth = 0,
             visitedCounter = visited,
+            minBoardContainerPx = minBoardContainerPx,
+            minSquarePx = minSquarePx,
             hits = hits,
             boardContainers = candidateBoardContainers
         )
@@ -119,6 +130,8 @@ object AccessibilityBoardParser {
         node: AccessibilityNodeInfo,
         depth: Int,
         visitedCounter: IntArray,
+        minBoardContainerPx: Int,
+        minSquarePx: Int,
         hits: MutableList<SquareNodeHit>,
         boardContainers: MutableList<Rect>
     ) {
@@ -141,13 +154,14 @@ object AccessibilityBoardParser {
         }
 
         if ((viewId.contains("board") || viewId.contains("chess")) &&
-            bounds.width() > 250 && kotlin.math.abs(bounds.width() - bounds.height()) < bounds.width() * 0.25f
+            bounds.width() >= minBoardContainerPx &&
+            kotlin.math.abs(bounds.width() - bounds.height()) < bounds.width() * 0.25f
         ) {
             boardContainers.add(Rect(bounds))
         }
 
         if (combined.isNotEmpty() || viewId.contains("square")) {
-            val hit = parseSquareAndPiece(combined, viewId, bounds)
+            val hit = parseSquareAndPiece(combined, viewId, bounds, minSquarePx)
             if (hit != null) {
                 hits.add(hit)
                 if (hits.size >= 64) return
@@ -159,7 +173,7 @@ object AccessibilityBoardParser {
             if (hits.size >= 64) break
             val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
             try {
-                traverseNode(child, depth + 1, visitedCounter, hits, boardContainers)
+                traverseNode(child, depth + 1, visitedCounter, minBoardContainerPx, minSquarePx, hits, boardContainers)
             } finally {
                 if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
                     @Suppress("DEPRECATION")
@@ -172,29 +186,35 @@ object AccessibilityBoardParser {
     private fun parseSquareAndPiece(
         label: String,
         viewId: String,
-        bounds: Rect
+        bounds: Rect,
+        minSquarePx: Int = 10
     ): SquareNodeHit? {
-        if (bounds.isEmpty || bounds.width() < 12 || bounds.height() < 12) return null
+        if (bounds.isEmpty || bounds.width() < minSquarePx || bounds.height() < minSquarePx) return null
 
-        val squareMatch = squareRegex.find(label) ?: squareRegex.find(viewId) ?: return null
+        val normalizedLabel = label
+            .replace("\uFE0E", "")
+            .replace("\uFE0F", "")
+            .trim()
+
+        val squareMatch = squareRegex.find(normalizedLabel) ?: squareRegex.find(viewId) ?: return null
         val square = Square.fromAlgebraic(squareMatch.groupValues[1]) ?: return null
 
         // Check for explicit empty square
-        val lower = label.lowercase()
-        if (lower.contains("empty") || lower.contains("فارغ")) {
+        val lower = normalizedLabel.lowercase()
+        if (lower.contains("empty") || lower.contains("فارغ") || lower.contains("vide") || lower.contains("пуст")) {
             return SquareNodeHit(square, null, bounds)
         }
 
-        // 1. Check Unicode chess glyphs (e.g., ♔, ♞)
-        for (ch in label) {
+        // 1. Check Unicode chess glyphs (e.g., ♔, ♞, ♟)
+        for (ch in normalizedLabel) {
             val glyphPiece = unicodePieces[ch]
             if (glyphPiece != null) {
                 return SquareNodeHit(square, glyphPiece, bounds)
             }
         }
 
-        // 2. Check compact code like "wP", "bK"
-        compactSquarePieceRegex.find(label.trim())?.let { m ->
+        // 2. Check compact code like "wP", "bK" anywhere in label or viewId
+        compactSquarePieceRegex.find(normalizedLabel)?.let { m ->
             val color = if (m.groupValues[1].equals("w", true)) PieceColor.WHITE else PieceColor.BLACK
             val pieceType = pieceTypeFromLetter(m.groupValues[2][0])
             if (pieceType != null) {
@@ -202,20 +222,30 @@ object AccessibilityBoardParser {
             }
         }
 
-        // 3. Check descriptive text like "White Knight on f3" / "Black Queen d8" / Arabic labels
+        // 3. Check descriptive text across English, Arabic, French, Russian, Chinese
         val color = when {
-            lower.contains("white") || lower.contains("أبيض") || lower.contains("ابيض") -> PieceColor.WHITE
-            lower.contains("black") || lower.contains("أسود") || lower.contains("اسود") -> PieceColor.BLACK
+            lower.contains("white") || lower.contains("أبيض") || lower.contains("ابيض") ||
+                lower.contains("blanc") || lower.contains("бел") || lower.contains("白") -> PieceColor.WHITE
+            lower.contains("black") || lower.contains("أسود") || lower.contains("اسود") ||
+                lower.contains("noir") || lower.contains("чёрн") || lower.contains("черн") ||
+                lower.contains("黑") -> PieceColor.BLACK
             else -> null
         }
 
         val type = when {
-            lower.contains("king") || lower.contains("ملك") -> PieceType.KING
-            lower.contains("queen") || lower.contains("وزير") || lower.contains("ملكة") -> PieceType.QUEEN
-            lower.contains("rook") || lower.contains("رخ") || lower.contains("قلعة") -> PieceType.ROOK
-            lower.contains("bishop") || lower.contains("فيل") -> PieceType.BISHOP
-            lower.contains("knight") || lower.contains("حصان") -> PieceType.KNIGHT
-            lower.contains("pawn") || lower.contains("بيدق") || lower.contains("جندي") -> PieceType.PAWN
+            lower.contains("king") || lower.contains("ملك") || lower.contains("roi") ||
+                lower.contains("корол") || lower.contains("王") -> PieceType.KING
+            lower.contains("queen") || lower.contains("وزير") || lower.contains("ملكة") ||
+                lower.contains("dame") || lower.contains("reine") || lower.contains("ферз") ||
+                lower.contains("后") -> PieceType.QUEEN
+            lower.contains("rook") || lower.contains("رخ") || lower.contains("قلعة") ||
+                lower.contains("tour") || lower.contains("ладь") || lower.contains("车") -> PieceType.ROOK
+            lower.contains("bishop") || lower.contains("فيل") || lower.contains("fou") ||
+                lower.contains("слон") || lower.contains("象") -> PieceType.BISHOP
+            lower.contains("knight") || lower.contains("حصان") || lower.contains("cavalier") ||
+                lower.contains("кон") || lower.contains("马") -> PieceType.KNIGHT
+            lower.contains("pawn") || lower.contains("بيدق") || lower.contains("جندي") ||
+                lower.contains("pion") || lower.contains("пешк") || lower.contains("兵") -> PieceType.PAWN
             else -> null
         }
 
@@ -223,8 +253,8 @@ object AccessibilityBoardParser {
             return SquareNodeHit(square, ChessPiece(color, type), bounds)
         }
 
-        // 4. Fallback for SAN-style single piece letter like "Nf3" or "Qe4"
-        algebraicMovePieceRegex.find(label)?.let { match ->
+        // 4. Fallback for SAN-style piece letter like "Nf3" or "Qe4"
+        algebraicMovePieceRegex.find(normalizedLabel)?.let { match ->
             val pieceChar = match.groupValues[1].firstOrNull()
             if (pieceChar != null && color != null) {
                 val parsedType = pieceTypeFromLetter(pieceChar)

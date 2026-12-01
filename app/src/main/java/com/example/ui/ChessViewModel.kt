@@ -17,6 +17,7 @@ import com.example.R
 import com.example.chess.AnimatedMoveState
 import com.example.chess.AppLanguage
 import com.example.chess.BoardDetectionResult
+import com.example.chess.CastlingRights
 import com.example.chess.ChessFenEngine
 import com.example.chess.ChessPiece
 import com.example.chess.DetectionMethod
@@ -38,6 +39,8 @@ import com.example.network.EngineApiException
 import com.example.overlay.ChessOverlayManager
 import com.example.service.ChessAccessibilityService
 import com.example.service.ChessForegroundService
+import com.example.vision.ScreenMetricsInfo
+import com.example.vision.ScreenMetricsResolver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,11 +64,19 @@ data class PermissionStatus(
 }
 
 data class SimulatorState(
-    val initialBoard: List<List<ChessPiece?>> = ChessFenEngine.parseFen(ChessFenEngine.TACTICAL_MATE_IN_3_FEN).first,
+    val initialBoard: List<List<ChessPiece?>> = ChessFenEngine.parseFen(ChessFenEngine.STARTING_FEN).first,
     val initialTurn: PieceColor = PieceColor.WHITE,
-    val initialFen: String = ChessFenEngine.TACTICAL_MATE_IN_3_FEN,
+    val initialCastlingRights: CastlingRights = CastlingRights(),
+    val initialEnPassantTarget: Square? = null,
+    val initialHalfMoveClock: Int = 0,
+    val initialFullMoveNumber: Int = 1,
+    val initialFen: String = ChessFenEngine.STARTING_FEN,
     val board: List<List<ChessPiece?>> = initialBoard,
     val activeColor: PieceColor = initialTurn,
+    val castlingRights: CastlingRights = initialCastlingRights,
+    val enPassantTarget: Square? = initialEnPassantTarget,
+    val halfMoveClock: Int = initialHalfMoveClock,
+    val fullMoveNumber: Int = initialFullMoveNumber,
     val whiteAtBottom: Boolean = true,
     val selectedSquare: Square? = null,
     val boardBoundsOnScreen: Rect? = null,
@@ -96,8 +107,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     val isAnalyzing: StateFlow<Boolean> = ChessAssistantStateHolder.isAnalyzing
     val lastDetection: StateFlow<BoardDetectionResult?> = ChessAssistantStateHolder.lastDetection
     val lastAnalysis: StateFlow<EngineAnalysis?> = ChessAssistantStateHolder.lastAnalysis
+    val liveMoveHistory: StateFlow<List<MoveHistoryEntry>> = ChessAssistantStateHolder.liveMoveHistory
     val lastError: StateFlow<UiText?> = ChessAssistantStateHolder.lastError
     val statusMessage: StateFlow<UiText> = ChessAssistantStateHolder.statusMessage
+    val screenMetrics: StateFlow<ScreenMetricsInfo> = ChessAssistantStateHolder.screenMetrics
 
     private val _permissions = MutableStateFlow(PermissionStatus())
     val permissions: StateFlow<PermissionStatus> = _permissions.asStateFlow()
@@ -107,11 +120,17 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshPermissions()
+        refreshScreenMetrics()
+        engineRepository.warmUpConnections()
         viewModelScope.launch {
             settingsRepository.settingsFlow.collectLatest { userSettings ->
                 ChessAssistantStateHolder.setLanguage(userSettings.appLanguage)
             }
         }
+    }
+
+    fun refreshScreenMetrics(context: Context = getApplication()) {
+        ChessAssistantStateHolder.updateScreenMetrics(ScreenMetricsResolver.resolve(context))
     }
 
     fun refreshPermissions() {
@@ -157,6 +176,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startBackgroundService() {
         val ctx = getApplication<Application>()
+        engineRepository.warmUpConnections()
         if (ChessForegroundService.start(ctx)) {
             ChessAssistantStateHolder.setStatusMessage(UiText.Resource(R.string.status_service_running))
         } else {
@@ -172,7 +192,11 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun triggerManualScreenAnalysis() {
-        ChessAssistantStateHolder.sendCommand(AssistantCommand.AnalyzeNow)
+        if (isAccessibilityConnected.value) {
+            ChessAssistantStateHolder.sendCommand(AssistantCommand.AnalyzeNow)
+        } else {
+            analyzeSimulatorPosition(showSystemOverlayPreview = false)
+        }
     }
 
     fun toggleArrow() {
@@ -214,13 +238,16 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun executeMoveInSimulator(move: UciMove, evalText: String?) {
         val current = _simulator.value
-        val movingPiece = current.board[move.from.rank][move.from.file] ?: return
-        val capturedPiece = current.board[move.to.rank][move.to.file]
+        val applied = ChessFenEngine.applyMoveDetailed(
+            board = current.board,
+            activeColor = current.activeColor,
+            move = move,
+            castlingRights = current.castlingRights,
+            enPassantTarget = current.enPassantTarget,
+            halfMoveClock = current.halfMoveClock,
+            fullMoveNumber = current.fullMoveNumber
+        ) ?: return
 
-        val nextBoard = ChessFenEngine.applyMove(current.board, move)
-        val nextTurn = current.activeColor.opposite()
-
-        // Truncate future branch if user branched from an earlier move in history
         val baseHistory = if (current.currentHistoryIndex < current.moveHistory.lastIndex) {
             current.moveHistory.take(current.currentHistoryIndex + 1)
         } else {
@@ -228,41 +255,63 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val plyNumber = baseHistory.size + 1
-        val fullMoveNumber = (plyNumber + 1) / 2
-        val nextFen = ChessFenEngine.toFen(
-            board = nextBoard,
-            activeColor = nextTurn,
-            fullMoveNumber = fullMoveNumber
-        )
-        val san = ChessFenEngine.formatSanMove(current.board, move, movingPiece, capturedPiece)
+        val displayMoveNum = current.fullMoveNumber
         val animId = ++moveSequenceCounter
 
         val entry = MoveHistoryEntry(
             id = animId,
             plyNumber = plyNumber,
-            fullMoveNumber = fullMoveNumber,
-            moverColor = movingPiece.color,
+            fullMoveNumber = displayMoveNum,
+            moverColor = current.activeColor,
             uciMove = move,
-            movedPiece = movingPiece,
-            capturedPiece = capturedPiece,
-            sanNotation = san,
+            movedPiece = applied.movingPiece,
+            capturedPiece = applied.capturedPiece,
+            sanNotation = applied.sanNotation,
             evaluationText = evalText,
-            resultingFen = nextFen,
-            boardSnapshot = nextBoard,
-            nextTurn = nextTurn
+            resultingFen = applied.nextFen,
+            boardSnapshot = applied.nextBoard,
+            nextTurn = applied.nextTurn,
+            castlingRightsAfter = applied.nextCastlingRights,
+            enPassantAfter = applied.nextEnPassantTarget,
+            halfMoveClockAfter = applied.nextHalfMoveClock,
+            fullMoveNumberAfter = applied.nextFullMoveNumber
         )
 
         val updatedHistory = baseHistory + entry
         _simulator.update {
             it.copy(
-                board = nextBoard,
-                activeColor = nextTurn,
+                board = applied.nextBoard,
+                activeColor = applied.nextTurn,
+                castlingRights = applied.nextCastlingRights,
+                enPassantTarget = applied.nextEnPassantTarget,
+                halfMoveClock = applied.nextHalfMoveClock,
+                fullMoveNumber = applied.nextFullMoveNumber,
                 selectedSquare = null,
-                fen = nextFen,
+                fen = applied.nextFen,
                 moveHistory = updatedHistory,
                 currentHistoryIndex = updatedHistory.lastIndex,
-                animatedMove = AnimatedMoveState(animId, move.from, move.to, movingPiece),
+                animatedMove = AnimatedMoveState(animId, move.from, move.to, applied.movingPiece),
                 lastMoveSquares = move.from to move.to
+            )
+        }
+        syncDashboardDetectionIfSimulator()
+    }
+
+    private fun syncDashboardDetectionIfSimulator() {
+        val currentDet = ChessAssistantStateHolder.lastDetection.value
+        if (currentDet == null || currentDet.detectionMethod == DetectionMethod.MANUAL_SIMULATOR) {
+            val sim = _simulator.value
+            ChessAssistantStateHolder.updateDetection(
+                BoardDetectionResult(
+                    board = sim.board,
+                    boardBounds = sim.boardBoundsOnScreen,
+                    whiteAtBottom = sim.whiteAtBottom,
+                    activeColor = sim.activeColor,
+                    sourcePackage = getApplication<Application>().packageName,
+                    detectionMethod = DetectionMethod.MANUAL_SIMULATOR,
+                    fen = sim.fen,
+                    pieceCount = ChessFenEngine.countPieces(sim.board)
+                )
             )
         }
     }
@@ -282,6 +331,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     board = it.initialBoard,
                     activeColor = it.initialTurn,
+                    castlingRights = it.initialCastlingRights,
+                    enPassantTarget = it.initialEnPassantTarget,
+                    halfMoveClock = it.initialHalfMoveClock,
+                    fullMoveNumber = it.initialFullMoveNumber,
                     selectedSquare = null,
                     fen = it.initialFen,
                     currentHistoryIndex = -1,
@@ -289,6 +342,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                     lastMoveSquares = null
                 )
             }
+            syncDashboardDetectionIfSimulator()
             return
         }
 
@@ -306,6 +360,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 board = entry.boardSnapshot,
                 activeColor = entry.nextTurn,
+                castlingRights = entry.castlingRightsAfter,
+                enPassantTarget = entry.enPassantAfter,
+                halfMoveClock = entry.halfMoveClockAfter,
+                fullMoveNumber = entry.fullMoveNumberAfter,
                 selectedSquare = null,
                 fen = entry.resultingFen,
                 currentHistoryIndex = targetIndex,
@@ -313,6 +371,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 lastMoveSquares = entry.uciMove.from to entry.uciMove.to
             )
         }
+        syncDashboardDetectionIfSimulator()
     }
 
     fun stepBackHistory() {
@@ -331,15 +390,84 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         jumpToHistoryIndex(-1)
     }
 
-    fun loadPresetFen(fen: String) {
-        val (board, turn) = ChessFenEngine.parseFen(fen)
+    fun stepToEndHistory() {
+        val sim = _simulator.value
+        if (sim.moveHistory.isNotEmpty()) {
+            jumpToHistoryIndex(sim.moveHistory.lastIndex)
+        }
+    }
+
+    fun clearMoveHistory() {
+        val sim = _simulator.value
         _simulator.update {
             it.copy(
-                initialBoard = board,
-                initialTurn = turn,
+                initialBoard = sim.board,
+                initialTurn = sim.activeColor,
+                initialCastlingRights = sim.castlingRights,
+                initialEnPassantTarget = sim.enPassantTarget,
+                initialHalfMoveClock = sim.halfMoveClock,
+                initialFullMoveNumber = sim.fullMoveNumber,
+                initialFen = sim.fen,
+                moveHistory = emptyList(),
+                currentHistoryIndex = -1,
+                animatedMove = null,
+                lastMoveSquares = null
+            )
+        }
+        ChessAssistantStateHolder.clearLiveMoveHistory()
+    }
+
+    fun buildPgnText(history: List<MoveHistoryEntry> = activeMoveHistorySnapshot()): String {
+        if (history.isEmpty()) return ""
+        val sb = StringBuilder()
+        val initialFen = _simulator.value.initialFen
+        if (initialFen != ChessFenEngine.STARTING_FEN && liveMoveHistory.value.isEmpty()) {
+            sb.appendLine("[FEN \"$initialFen\"]")
+            sb.appendLine("[SetUp \"1\"]")
+        }
+        var idx = 0
+        while (idx < history.size) {
+            val first = history[idx]
+            if (first.moverColor == PieceColor.WHITE) {
+                sb.append("${first.fullMoveNumber}. ${first.sanNotation}")
+                val second = history.getOrNull(idx + 1)
+                if (second != null && second.moverColor == PieceColor.BLACK) {
+                    sb.append(" ${second.sanNotation} ")
+                    idx += 2
+                } else {
+                    sb.append(' ')
+                    idx += 1
+                }
+            } else {
+                sb.append("${first.fullMoveNumber}... ${first.sanNotation} ")
+                idx += 1
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    private fun activeMoveHistorySnapshot(): List<MoveHistoryEntry> {
+        val simMoves = _simulator.value.moveHistory
+        return if (simMoves.isNotEmpty()) simMoves else liveMoveHistory.value
+    }
+
+    fun loadPresetFen(fen: String) {
+        val parsed = ChessFenEngine.parseFenState(fen)
+        _simulator.update {
+            it.copy(
+                initialBoard = parsed.board,
+                initialTurn = parsed.activeColor,
+                initialCastlingRights = parsed.castlingRights,
+                initialEnPassantTarget = parsed.enPassantTarget,
+                initialHalfMoveClock = parsed.halfMoveClock,
+                initialFullMoveNumber = parsed.fullMoveNumber,
                 initialFen = fen,
-                board = board,
-                activeColor = turn,
+                board = parsed.board,
+                activeColor = parsed.activeColor,
+                castlingRights = parsed.castlingRights,
+                enPassantTarget = parsed.enPassantTarget,
+                halfMoveClock = parsed.halfMoveClock,
+                fullMoveNumber = parsed.fullMoveNumber,
                 selectedSquare = null,
                 fen = fen,
                 moveHistory = emptyList(),
@@ -348,18 +476,28 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 lastMoveSquares = null
             )
         }
+        syncDashboardDetectionIfSimulator()
     }
 
     fun toggleSimulatorTurn() {
         _simulator.update { state ->
             val nextTurn = state.activeColor.opposite()
-            val nextFen = ChessFenEngine.toFen(state.board, nextTurn)
-            state.copy(activeColor = nextTurn, fen = nextFen)
+            val nextFen = ChessFenEngine.toFen(
+                board = state.board,
+                activeColor = nextTurn,
+                castlingRights = state.castlingRights,
+                enPassantTarget = null,
+                halfMoveClock = state.halfMoveClock,
+                fullMoveNumber = state.fullMoveNumber
+            )
+            state.copy(activeColor = nextTurn, enPassantTarget = null, fen = nextFen)
         }
+        syncDashboardDetectionIfSimulator()
     }
 
     fun flipSimulatorOrientation() {
         _simulator.update { it.copy(whiteAtBottom = !it.whiteAtBottom) }
+        syncDashboardDetectionIfSimulator()
     }
 
     fun updateSimulatorBoardBounds(bounds: Rect) {
@@ -399,6 +537,17 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             ChessAssistantStateHolder.setAnalyzing(false)
             result.onSuccess { analysis ->
                 ChessAssistantStateHolder.updateAnalysis(analysis)
+                // Attach evaluation to the active simulator history move if applicable
+                _simulator.update { state ->
+                    val idx = state.currentHistoryIndex
+                    if (idx in state.moveHistory.indices) {
+                        val updatedList = state.moveHistory.toMutableList()
+                        updatedList[idx] = updatedList[idx].copy(evaluationText = analysis.evaluationText)
+                        state.copy(moveHistory = updatedList)
+                    } else {
+                        state
+                    }
+                }
                 ChessAssistantStateHolder.setStatusMessage(
                     UiText.Resource(
                         R.string.status_best_move_found,
@@ -458,7 +607,6 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val ctx = getApplication<Application>()
         if (isAccessibilityConnected.value) {
-            // AccessibilityService owns the TYPE_ACCESSIBILITY_OVERLAY window token
             ChessAssistantStateHolder.sendCommand(AssistantCommand.RefreshOverlay)
         } else if (Settings.canDrawOverlays(ctx)) {
             val started = ChessForegroundService.start(ctx, ChessForegroundService.ACTION_SHOW_OVERLAY_DEMO)

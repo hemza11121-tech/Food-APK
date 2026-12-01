@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,9 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Layers
@@ -46,6 +50,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -72,18 +77,23 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.chess.AppLanguage
 import com.example.chess.BoardDetectionResult
+import com.example.chess.DetectionMethod
 import com.example.chess.EngineAnalysis
 import com.example.chess.MoveHistoryEntry
+import com.example.chess.PieceColor
 import com.example.chess.UiText
 import com.example.ui.PermissionStatus
+import com.example.ui.SimulatorState
 import com.example.ui.components.ChessBoardView
+import com.example.ui.components.ChessPieceVector
+import com.example.ui.theme.BlueDropdownBg
 import com.example.ui.theme.CrimsonError
 import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
+import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ObsidianCardBorder
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -99,7 +109,8 @@ fun DashboardScreen(
     lastDetection: BoardDetectionResult?,
     lastAnalysis: EngineAnalysis?,
     lastError: UiText?,
-    recentMoves: List<MoveHistoryEntry>,
+    simulator: SimulatorState,
+    liveMoveHistory: List<MoveHistoryEntry>,
     onLanguageSelected: (AppLanguage) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
@@ -108,128 +119,149 @@ fun DashboardScreen(
     onStopService: () -> Unit,
     onAnalyzeNow: () -> Unit,
     onPreviewOverlay: () -> Unit,
+    onStepBack: () -> Unit,
+    onStepForward: () -> Unit,
+    onClearHistory: () -> Unit,
     onOpenMoveHistoryLab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val resolvedStatus = statusMessage.resolve(context)
     val resolvedError = lastError?.resolve(context)
+    val activeHistory = if (simulator.moveHistory.isNotEmpty()) simulator.moveHistory else liveMoveHistory
+    val activeHistoryIndex = if (simulator.moveHistory.isNotEmpty()) {
+        simulator.currentHistoryIndex
+    } else {
+        activeHistory.lastIndex
+    }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.widthIn(max = 640.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            HeroStatusCard(
-                currentLanguage = currentLanguage,
-                isServiceActive = isForegroundRunning || isAccessibilityConnected,
-                isAnalyzing = isAnalyzing,
-                statusMessage = resolvedStatus,
-                permissions = permissions,
-                onLanguageSelected = onLanguageSelected,
-                onStartService = onStartService,
-                onStopService = onStopService,
-                onAnalyzeNow = onAnalyzeNow,
-                onPreviewOverlay = onPreviewOverlay
-            )
+        val isWide = maxWidth >= 720.dp
+        val isNarrow = maxWidth < 360.dp
+        val sidePad = if (isNarrow) 12.dp else 16.dp
+        val boardMaxDp = if (isWide) {
+            minOf((maxWidth * 0.44f), (maxHeight * 0.72f).coerceAtLeast(220.dp))
+        } else {
+            minOf(maxWidth - (sidePad * 2) - 32.dp, (maxHeight * 0.56f).coerceAtLeast(220.dp))
+        }
 
-            AnimatedVisibility(visible = resolvedError != null) {
-                Surface(
-                    color = DarkBoxBg,
-                    border = BorderStroke(1.dp, CrimsonError),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sidePad, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (isWide) {
+                Row(
+                    modifier = Modifier.widthIn(max = 1080.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier.weight(0.95f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.WarningAmber,
-                            contentDescription = null,
-                            tint = CrimsonError
+                        HeroStatusCard(
+                            currentLanguage = currentLanguage,
+                            isServiceActive = isForegroundRunning || isAccessibilityConnected,
+                            isAnalyzing = isAnalyzing,
+                            statusMessage = resolvedStatus,
+                            permissions = permissions,
+                            onLanguageSelected = onLanguageSelected,
+                            onStartService = onStartService,
+                            onStopService = onStopService,
+                            onAnalyzeNow = onAnalyzeNow,
+                            onPreviewOverlay = onPreviewOverlay
                         )
-                        Text(
-                            text = resolvedError.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary
+
+                        AnimatedVisibility(visible = resolvedError != null) {
+                            ErrorBanner(resolvedError = resolvedError.orEmpty())
+                        }
+
+                        PermissionsSectionHeader(permissions = permissions)
+                        PermissionsChecklist(
+                            permissions = permissions,
+                            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                            onOpenOverlaySettings = onOpenOverlaySettings,
+                            onRequestNotifications = onRequestNotifications
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1.05f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        LiveAnalysisCard(
+                            lastDetection = lastDetection,
+                            lastAnalysis = lastAnalysis,
+                            simulator = simulator,
+                            boardMaxSize = boardMaxDp
+                        )
+
+                        RecentMovesSummaryCard(
+                            recentMoves = activeHistory,
+                            activeIndex = activeHistoryIndex,
+                            canStepBack = simulator.canStepBack,
+                            canStepForward = simulator.canStepForward,
+                            onStepBack = onStepBack,
+                            onStepForward = onStepForward,
+                            onClearHistory = onClearHistory,
+                            onClick = onOpenMoveHistoryLab
                         )
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.permissions_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
-                Surface(
-                    color = DarkBoxBg,
-                    border = BorderStroke(
-                        1.dp,
-                        if (permissions.allCoreGranted) EmeraldBright else GoldAccent
-                    ),
-                    shape = RoundedCornerShape(50)
+            } else {
+                Column(
+                    modifier = Modifier.widthIn(max = 640.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = "${permissions.grantedCount}/3",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (permissions.allCoreGranted) EmeraldBright else GoldAccent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    HeroStatusCard(
+                        currentLanguage = currentLanguage,
+                        isServiceActive = isForegroundRunning || isAccessibilityConnected,
+                        isAnalyzing = isAnalyzing,
+                        statusMessage = resolvedStatus,
+                        permissions = permissions,
+                        onLanguageSelected = onLanguageSelected,
+                        onStartService = onStartService,
+                        onStopService = onStopService,
+                        onAnalyzeNow = onAnalyzeNow,
+                        onPreviewOverlay = onPreviewOverlay
+                    )
+
+                    AnimatedVisibility(visible = resolvedError != null) {
+                        ErrorBanner(resolvedError = resolvedError.orEmpty())
+                    }
+
+                    PermissionsSectionHeader(permissions = permissions)
+                    PermissionsChecklist(
+                        permissions = permissions,
+                        onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                        onOpenOverlaySettings = onOpenOverlaySettings,
+                        onRequestNotifications = onRequestNotifications
+                    )
+
+                    LiveAnalysisCard(
+                        lastDetection = lastDetection,
+                        lastAnalysis = lastAnalysis,
+                        simulator = simulator,
+                        boardMaxSize = boardMaxDp
+                    )
+
+                    RecentMovesSummaryCard(
+                        recentMoves = activeHistory,
+                        activeIndex = activeHistoryIndex,
+                        canStepBack = simulator.canStepBack,
+                        canStepForward = simulator.canStepForward,
+                        onStepBack = onStepBack,
+                        onStepForward = onStepForward,
+                        onClearHistory = onClearHistory,
+                        onClick = onOpenMoveHistoryLab
                     )
                 }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PermissionChecklistCard(
-                    icon = Icons.Default.AccessibilityNew,
-                    title = stringResource(R.string.perm_accessibility_title),
-                    description = stringResource(R.string.perm_accessibility_desc),
-                    granted = permissions.accessibilityEnabled,
-                    testTag = "btn_enable_accessibility",
-                    onEnableClick = onOpenAccessibilitySettings
-                )
-                PermissionChecklistCard(
-                    icon = Icons.Default.Layers,
-                    title = stringResource(R.string.perm_overlay_title),
-                    description = stringResource(R.string.perm_overlay_desc),
-                    granted = permissions.overlayGranted,
-                    testTag = "btn_enable_overlay",
-                    onEnableClick = onOpenOverlaySettings
-                )
-                PermissionChecklistCard(
-                    icon = Icons.Default.NotificationsActive,
-                    title = stringResource(R.string.perm_notifications_title),
-                    description = stringResource(R.string.perm_notifications_desc),
-                    granted = permissions.notificationGranted,
-                    testTag = "btn_enable_notifications",
-                    onEnableClick = onRequestNotifications
-                )
-            }
-
-            LiveAnalysisCard(
-                lastDetection = lastDetection,
-                lastAnalysis = lastAnalysis
-            )
-
-            if (recentMoves.isNotEmpty()) {
-                RecentMovesSummaryCard(
-                    recentMoves = recentMoves,
-                    onClick = onOpenMoveHistoryLab
-                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -237,10 +269,110 @@ fun DashboardScreen(
     }
 }
 
+@Composable
+private fun ErrorBanner(resolvedError: String) {
+    Surface(
+        color = DarkBoxBg,
+        border = BorderStroke(1.dp, CrimsonError),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.WarningAmber,
+                contentDescription = null,
+                tint = CrimsonError
+            )
+            Text(
+                text = resolvedError,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionsSectionHeader(permissions: PermissionStatus) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.permissions_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = TextPrimary,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
+        Surface(
+            color = DarkBoxBg,
+            border = BorderStroke(
+                1.dp,
+                if (permissions.allCoreGranted) EmeraldBright else GoldAccent
+            ),
+            shape = RoundedCornerShape(50)
+        ) {
+            Text(
+                text = "${permissions.grantedCount}/3",
+                fontFamily = JetBrainsMonoFontFamily,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (permissions.allCoreGranted) EmeraldBright else GoldAccent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionsChecklist(
+    permissions: PermissionStatus,
+    onOpenAccessibilitySettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
+    onRequestNotifications: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PermissionChecklistCard(
+            icon = Icons.Default.AccessibilityNew,
+            title = stringResource(R.string.perm_accessibility_title),
+            description = stringResource(R.string.perm_accessibility_desc),
+            granted = permissions.accessibilityEnabled,
+            testTag = "btn_enable_accessibility",
+            onEnableClick = onOpenAccessibilitySettings
+        )
+        PermissionChecklistCard(
+            icon = Icons.Default.Layers,
+            title = stringResource(R.string.perm_overlay_title),
+            description = stringResource(R.string.perm_overlay_desc),
+            granted = permissions.overlayGranted,
+            testTag = "btn_enable_overlay",
+            onEnableClick = onOpenOverlaySettings
+        )
+        PermissionChecklistCard(
+            icon = Icons.Default.NotificationsActive,
+            title = stringResource(R.string.perm_notifications_title),
+            description = stringResource(R.string.perm_notifications_desc),
+            granted = permissions.notificationGranted,
+            testTag = "btn_enable_notifications",
+            onEnableClick = onRequestNotifications
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecentMovesSummaryCard(
     recentMoves: List<MoveHistoryEntry>,
+    activeIndex: Int,
+    canStepBack: Boolean,
+    canStepForward: Boolean,
+    onStepBack: () -> Unit,
+    onStepForward: () -> Unit,
+    onClearHistory: () -> Unit,
     onClick: () -> Unit
 ) {
     Card(
@@ -275,32 +407,108 @@ private fun RecentMovesSummaryCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
+                    Surface(
+                        color = DarkBoxBg,
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.move_history_count, recentMoves.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = EmeraldBright,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
                 }
-                Text(
-                    text = stringResource(R.string.move_history_count, recentMoves.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = EmeraldBright
-                )
+
+                if (recentMoves.isNotEmpty()) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onStepBack,
+                                enabled = canStepBack,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = stringResource(R.string.btn_undo_move),
+                                    tint = if (canStepBack) TextPrimary else TextSecondary.copy(alpha = 0.45f)
+                                )
+                            }
+                            IconButton(
+                                onClick = onStepForward,
+                                enabled = canStepForward,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.btn_redo_move),
+                                    tint = if (canStepForward) TextPrimary else TextSecondary.copy(alpha = 0.45f)
+                                )
+                            }
+                            IconButton(
+                                onClick = onClearHistory,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteOutline,
+                                    contentDescription = stringResource(R.string.btn_clear_history),
+                                    tint = TextPrimary
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    recentMoves.takeLast(8).forEach { move ->
-                        Surface(
-                            color = DarkBoxBg,
-                            border = BorderStroke(1.dp, ObsidianCardBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = "${move.fullMoveNumber}${if (move.moverColor == com.example.chess.PieceColor.WHITE) "." else "..."} ${move.sanNotation}",
-                                fontFamily = JetBrainsMonoFontFamily,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextPrimary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+            if (recentMoves.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.move_history_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            } else {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        recentMoves.takeLast(10).forEach { move ->
+                            val globalIdx = recentMoves.indexOf(move)
+                            val isSelected = globalIdx == activeIndex
+                            Surface(
+                                color = if (isSelected) EmeraldContainer else DarkBoxBg,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) EmeraldBright else ObsidianCardBorder
+                                ),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    ChessPieceVector(
+                                        piece = move.movedPiece,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "${move.fullMoveNumber}${if (move.moverColor == PieceColor.WHITE) "." else "..."} ${move.sanNotation}",
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isSelected) EmeraldBright else TextPrimary
+                                    )
+                                    move.evaluationText?.let { eval ->
+                                        Text(
+                                            text = eval,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = GoldAccent
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -404,7 +612,7 @@ private fun HeroStatusCard(
                     DropdownMenu(
                         expanded = langMenuExpanded,
                         onDismissRequest = { langMenuExpanded = false },
-                        containerColor = ObsidianBg.copy(alpha = 0.92f)
+                        containerColor = BlueDropdownBg
                     ) {
                         AppLanguage.entries.forEach { lang ->
                             DropdownMenuItem(
@@ -686,8 +894,26 @@ private fun PermissionChecklistCard(
 @Composable
 private fun LiveAnalysisCard(
     lastDetection: BoardDetectionResult?,
-    lastAnalysis: EngineAnalysis?
+    lastAnalysis: EngineAnalysis?,
+    simulator: SimulatorState,
+    boardMaxSize: androidx.compose.ui.unit.Dp = 520.dp
 ) {
+    val activeBoard = lastDetection?.board ?: simulator.board
+    val activeWhiteAtBottom = lastDetection?.whiteAtBottom ?: simulator.whiteAtBottom
+    val activeFen = lastDetection?.fen ?: simulator.fen
+    val activePieceCount = lastDetection?.pieceCount ?: com.example.chess.ChessFenEngine.countPieces(activeBoard)
+    val activeMethod = lastDetection?.detectionMethod ?: DetectionMethod.MANUAL_SIMULATOR
+    val activeLastMove = if (lastDetection == null || lastDetection.detectionMethod == DetectionMethod.MANUAL_SIMULATOR) {
+        simulator.lastMoveSquares
+    } else {
+        null
+    }
+    val activeAnimMove = if (lastDetection == null || lastDetection.detectionMethod == DetectionMethod.MANUAL_SIMULATOR) {
+        simulator.animatedMove
+    } else {
+        null
+    }
+
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
@@ -704,78 +930,37 @@ private fun LiveAnalysisCard(
                 color = TextPrimary
             )
 
-            if (lastAnalysis == null && lastDetection == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(DarkBoxBg)
-                        .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
-                        .padding(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.no_move_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MetricChip(
-                        label = stringResource(R.string.best_move_label),
-                        value = lastAnalysis?.bestMove?.formattedArrow() ?: "--",
-                        accent = EmeraldBright,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricChip(
-                        label = stringResource(R.string.evaluation_label),
-                        value = lastAnalysis?.evaluationText ?: "--",
-                        accent = GoldAccent,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MetricChip(
+                    label = stringResource(R.string.best_move_label),
+                    value = lastAnalysis?.bestMove?.formattedArrow() ?: "--",
+                    accent = EmeraldBright,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricChip(
+                    label = stringResource(R.string.evaluation_label),
+                    value = lastAnalysis?.evaluationText ?: "--",
+                    accent = GoldAccent,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-                if (lastAnalysis != null) {
-                    Text(
-                        text = "${stringResource(R.string.engine_label)}: ${lastAnalysis.provider.displayName} (d${lastAnalysis.depth})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    if (lastAnalysis.continuation.isNotBlank()) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                text = lastAnalysis.continuation,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextPrimary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(DarkBoxBg)
-                                    .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
-                                    .padding(10.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (lastDetection != null) {
-                    val methodLabel = stringResource(lastDetection.detectionMethod.labelRes)
-                    Text(
-                        text = "${stringResource(R.string.source_app_label)}: " +
-                            stringResource(R.string.pieces_count_format, methodLabel, lastDetection.pieceCount),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
+            if (lastAnalysis != null) {
+                val latencySuffix = if (lastAnalysis.latencyMs > 0L) " • ${lastAnalysis.latencyMs}ms" else ""
+                Text(
+                    text = "${stringResource(R.string.engine_label)}: ${lastAnalysis.provider.displayName} (d${lastAnalysis.depth}$latencySuffix)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                if (lastAnalysis.continuation.isNotBlank()) {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Text(
-                            text = lastDetection.fen,
+                            text = lastAnalysis.continuation,
                             fontFamily = JetBrainsMonoFontFamily,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -785,15 +970,52 @@ private fun LiveAnalysisCard(
                                 .padding(10.dp)
                         )
                     }
-
-                    ChessBoardView(
-                        board = lastDetection.board,
-                        whiteAtBottom = lastDetection.whiteAtBottom,
-                        selectedSquare = null,
-                        bestMove = lastAnalysis?.bestMove,
-                        interactive = false
-                    )
                 }
+            } else {
+                Text(
+                    text = stringResource(R.string.no_move_yet),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            val methodLabel = stringResource(activeMethod.labelRes)
+            Text(
+                text = "${stringResource(R.string.source_app_label)}: " +
+                    stringResource(R.string.pieces_count_format, methodLabel, activePieceCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = activeFen,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(DarkBoxBg)
+                        .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
+                        .padding(10.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                ChessBoardView(
+                    board = activeBoard,
+                    whiteAtBottom = activeWhiteAtBottom,
+                    selectedSquare = null,
+                    bestMove = lastAnalysis?.bestMove,
+                    animatedMove = activeAnimMove,
+                    lastMoveSquares = activeLastMove,
+                    interactive = false,
+                    modifier = Modifier.widthIn(max = boardMaxSize)
+                )
             }
         }
     }

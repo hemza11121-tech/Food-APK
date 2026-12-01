@@ -138,5 +138,15 @@
     <string name="btn_undo_move">Назад</string>
     <string name="btn_redo_move">Вперёд</string>
     <string name="btn_jump_start">В начало</string>
+    <string name="btn_jump_end">Последний ход</string>
+    <string name="btn_clear_history">Очистить</string>
+    <string name="btn_copy_pgn">Копировать PGN</string>
+    <string name="pgn_copied">PGN скопирован</string>
     <string name="eval_bar_label">Перевес</string>
+    <string name="compat_screen_dimensions">Авторазмер экрана</string>
+    <string name="screen_class_compact">Компактный</string>
+    <string name="screen_class_medium">Средний</string>
+    <string name="screen_class_expanded">Широкий</string>
+    <string name="screen_orientation_landscape">Альбомная</string>
+    <string name="screen_orientation_portrait">Портретная</string>
 </resources>

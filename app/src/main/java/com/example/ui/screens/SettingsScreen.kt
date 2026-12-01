@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -54,12 +55,15 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianCardBorder
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.vision.ScreenLayoutClass
+import com.example.vision.ScreenMetricsInfo
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
+    screenMetrics: ScreenMetricsInfo = ScreenMetricsInfo(),
     onLanguageChange: (AppLanguage) -> Unit,
     onEngineChange: (EngineProvider) -> Unit,
     onTargetEloChange: (Int) -> Unit,
@@ -72,34 +76,43 @@ fun SettingsScreen(
     onSidePreferenceChange: (SidePreference) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.widthIn(max = 640.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
-            )
+        val isWide = maxWidth >= 760.dp
+        val isNarrow = maxWidth < 360.dp
+        val sidePad = if (isNarrow) 12.dp else 16.dp
 
-            // Multilingual Language Switcher Card
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
-                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.65f)),
-                modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sidePad, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = if (isWide) 1080.dp else 640.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary
+                )
+
+                val languageCard: @Composable () -> Unit = {
+                    // Multilingual Language Switcher Card
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.65f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -178,21 +191,23 @@ fun SettingsScreen(
                                 modifier = Modifier.testTag("chip_lang_${language.tag}")
                             )
                         }
+                        }
                     }
                 }
-            }
+                }
 
-            // Engine Provider Selection
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
-                border = BorderStroke(1.dp, ObsidianCardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                val engineCard: @Composable () -> Unit = {
+                    // Engine Provider Selection
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                     Text(
                         text = stringResource(R.string.engine_provider_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -301,20 +316,22 @@ fun SettingsScreen(
                         steps = 12,
                         modifier = Modifier.testTag("slider_depth")
                     )
+                        }
+                    }
                 }
-            }
 
-            // Screen Scanning & Side Preferences
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
-                border = BorderStroke(1.dp, ObsidianCardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                val scannerCard: @Composable () -> Unit = {
+                    // Screen Scanning & Side Preferences
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -439,57 +456,105 @@ fun SettingsScreen(
                             )
                         }
                     }
+                        }
+                    }
                 }
-            }
 
-            // Modern Android Compatibility Diagnostics
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
-                border = BorderStroke(1.dp, ObsidianCardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.compat_info_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = GoldAccent
+                val compatCard: @Composable () -> Unit = {
+                    // Modern Android Compatibility & Auto-Screen Diagnostics
+                    val classLabel = when (screenMetrics.layoutClass) {
+                        ScreenLayoutClass.COMPACT -> stringResource(R.string.screen_class_compact)
+                        ScreenLayoutClass.MEDIUM -> stringResource(R.string.screen_class_medium)
+                        ScreenLayoutClass.EXPANDED -> stringResource(R.string.screen_class_expanded)
+                    }
+                    val orientLabel = stringResource(
+                        if (screenMetrics.isLandscape) {
+                            R.string.screen_orientation_landscape
+                        } else {
+                            R.string.screen_orientation_portrait
+                        }
                     )
-                    CompatRow(
-                        stringResource(R.string.compat_android_version),
-                        "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
-                    )
-                    CompatRow(
-                        stringResource(R.string.compat_fgs_type),
-                        stringResource(
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                R.string.compat_fgs_special_use
-                            } else {
-                                R.string.compat_fgs_standard
-                            }
-                        )
-                    )
-                    CompatRow(
-                        stringResource(R.string.compat_overlay_layer),
-                        stringResource(R.string.compat_overlay_value)
-                    )
-                    CompatRow(
-                        stringResource(R.string.compat_screenshot_capture),
-                        stringResource(
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                R.string.compat_screenshot_supported
-                            } else {
-                                R.string.compat_screenshot_unsupported
-                            }
-                        )
-                    )
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
+                        border = BorderStroke(1.dp, ObsidianCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.compat_info_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = GoldAccent
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_screen_dimensions),
+                                "${screenMetrics.widthPx}×${screenMetrics.heightPx} px • $classLabel ($orientLabel)"
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_android_version),
+                                "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_fgs_type),
+                                stringResource(
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                        R.string.compat_fgs_special_use
+                                    } else {
+                                        R.string.compat_fgs_standard
+                                    }
+                                )
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_overlay_layer),
+                                stringResource(R.string.compat_overlay_value)
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_screenshot_capture),
+                                stringResource(
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        R.string.compat_screenshot_supported
+                                    } else {
+                                        R.string.compat_screenshot_unsupported
+                                    }
+                                )
+                            )
+                        }
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                if (isWide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            languageCard()
+                            engineCard()
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            scannerCard()
+                            compatCard()
+                        }
+                    }
+                } else {
+                    languageCard()
+                    engineCard()
+                    scannerCard()
+                    compatCard()
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -498,17 +563,22 @@ fun SettingsScreen(
 private fun CompatRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary
+            color = TextSecondary,
+            modifier = Modifier
+                .weight(0.45f)
+                .padding(end = 8.dp)
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextPrimary
+            color = TextPrimary,
+            modifier = Modifier.weight(0.55f)
         )
     }
 }

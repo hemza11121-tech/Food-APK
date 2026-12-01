@@ -5,8 +5,10 @@ import com.example.R
 import com.example.chess.AppLanguage
 import com.example.chess.BoardDetectionResult
 import com.example.chess.EngineAnalysis
+import com.example.chess.MoveHistoryEntry
 import com.example.chess.PieceColor
 import com.example.chess.UiText
+import com.example.vision.ScreenMetricsInfo
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,6 +27,9 @@ object ChessAssistantStateHolder {
 
     private val _currentLanguage = MutableStateFlow(AppLanguage.ARABIC)
     val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+
+    private val _screenMetrics = MutableStateFlow(ScreenMetricsInfo())
+    val screenMetrics: StateFlow<ScreenMetricsInfo> = _screenMetrics.asStateFlow()
 
     private val _isAccessibilityConnected = MutableStateFlow(false)
     val isAccessibilityConnected: StateFlow<Boolean> = _isAccessibilityConnected.asStateFlow()
@@ -47,6 +52,9 @@ object ChessAssistantStateHolder {
     private val _lastAnalysis = MutableStateFlow<EngineAnalysis?>(null)
     val lastAnalysis: StateFlow<EngineAnalysis?> = _lastAnalysis.asStateFlow()
 
+    private val _liveMoveHistory = MutableStateFlow<List<MoveHistoryEntry>>(emptyList())
+    val liveMoveHistory: StateFlow<List<MoveHistoryEntry>> = _liveMoveHistory.asStateFlow()
+
     private val _lastError = MutableStateFlow<UiText?>(null)
     val lastError: StateFlow<UiText?> = _lastError.asStateFlow()
 
@@ -64,6 +72,12 @@ object ChessAssistantStateHolder {
 
     fun setLanguage(language: AppLanguage) {
         _currentLanguage.value = language
+    }
+
+    fun updateScreenMetrics(metrics: ScreenMetricsInfo) {
+        if (_screenMetrics.value != metrics) {
+            _screenMetrics.value = metrics
+        }
     }
 
     fun setAccessibilityConnected(connected: Boolean) {
@@ -95,6 +109,21 @@ object ChessAssistantStateHolder {
     fun updateDetection(result: BoardDetectionResult) {
         _lastDetection.value = result
         _lastError.value = null
+    }
+
+    fun recordLiveMove(entry: MoveHistoryEntry) {
+        _liveMoveHistory.value = _liveMoveHistory.value + entry
+    }
+
+    fun clearLiveMoveHistory() {
+        _liveMoveHistory.value = emptyList()
+    }
+
+    fun updateLatestLiveMoveEval(evaluationText: String) {
+        val current = _liveMoveHistory.value
+        if (current.isEmpty()) return
+        val updatedLast = current.last().copy(evaluationText = evaluationText)
+        _liveMoveHistory.value = current.dropLast(1) + updatedLast
     }
 
     fun updateAnalysis(analysis: EngineAnalysis) {

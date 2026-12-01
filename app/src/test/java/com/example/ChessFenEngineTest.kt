@@ -115,4 +115,84 @@ class ChessFenEngineTest {
         )
         assertEquals(true, chosenBeginner.moves in listOf("e2e4", "d2d4", "a2a3"))
     }
+
+    @Test
+    fun startingBoard_placesAllSixteenPawnsAndPiecesAccurately() {
+        val (board, _) = ChessFenEngine.parseFen(ChessFenEngine.STARTING_FEN)
+        for (file in 0..7) {
+            assertEquals(ChessPiece(PieceColor.WHITE, PieceType.PAWN), board[1][file])
+            assertEquals(ChessPiece(PieceColor.BLACK, PieceType.PAWN), board[6][file])
+        }
+        assertEquals(ChessPiece(PieceColor.WHITE, PieceType.KING), board[0][4])
+        assertEquals(ChessPiece(PieceColor.WHITE, PieceType.QUEEN), board[0][3])
+        assertEquals(ChessPiece(PieceColor.BLACK, PieceType.KING), board[7][4])
+        assertEquals(ChessPiece(PieceColor.BLACK, PieceType.QUEEN), board[7][3])
+    }
+
+    @Test
+    fun applyMoveDetailed_enPassantAndCheckmateSan_workCorrectly() {
+        val fen = "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3"
+        val state = ChessFenEngine.parseFenState(fen)
+        val epMove = UciMove.parse("e5d6")!!
+        val res = ChessFenEngine.applyMoveDetailed(
+            board = state.board,
+            activeColor = state.activeColor,
+            move = epMove,
+            castlingRights = state.castlingRights,
+            enPassantTarget = state.enPassantTarget,
+            halfMoveClock = state.halfMoveClock,
+            fullMoveNumber = state.fullMoveNumber
+        )!!
+        assertEquals("exd6", res.sanNotation)
+        assertEquals(ChessPiece(PieceColor.BLACK, PieceType.PAWN), res.capturedPiece)
+        assertNull(res.nextBoard[4][3]) // Black d5 pawn removed
+
+        // Scholar's mate Qxf7# checkmate SAN detection
+        val mateFen = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"
+        val mateState = ChessFenEngine.parseFenState(mateFen)
+        val mateMove = UciMove.parse("h5f7")!!
+        val mateRes = ChessFenEngine.applyMoveDetailed(
+            board = mateState.board,
+            activeColor = mateState.activeColor,
+            move = mateMove,
+            castlingRights = mateState.castlingRights,
+            enPassantTarget = mateState.enPassantTarget,
+            halfMoveClock = mateState.halfMoveClock,
+            fullMoveNumber = mateState.fullMoveNumber
+        )!!
+        assertEquals("Qxf7#", mateRes.sanNotation)
+    }
+
+    @Test
+    fun detectMoveBetweenBoards_identifiesMoveAndCastling() {
+        val (startBoard, _) = ChessFenEngine.parseFen(ChessFenEngine.STARTING_FEN)
+        val afterE4 = ChessFenEngine.applyMove(startBoard, UciMove.parse("e2e4")!!)
+        val detected = ChessFenEngine.detectMoveBetweenBoards(startBoard, afterE4, PieceColor.WHITE)
+        assertNotNull(detected)
+        assertEquals("e4", detected?.sanNotation)
+        assertEquals(PieceType.PAWN, detected?.movingPiece?.type)
+        assertEquals(PieceColor.BLACK, detected?.nextTurn)
+
+        val (castleBoard, _) = ChessFenEngine.parseFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        val afterCastle = ChessFenEngine.applyMove(castleBoard, UciMove.parse("e1g1")!!)
+        val detectedCastle = ChessFenEngine.detectMoveBetweenBoards(castleBoard, afterCastle, PieceColor.WHITE)
+        assertEquals("O-O", detectedCastle?.sanNotation)
+    }
+
+    @Test
+    fun chessPieceMatcher_classifiesAllSixStandardPieceProfiles() {
+        val pawn = com.example.vision.PieceSilhouetteProfile(0.28f, 0.25f, 0.28f, 0.50f, 0.04f, 0.85f)
+        val rook = com.example.vision.PieceSilhouetteProfile(0.48f, 0.56f, 0.42f, 0.62f, 0.05f, 0.45f)
+        val knight = com.example.vision.PieceSilhouetteProfile(0.43f, 0.48f, 0.54f, 0.60f, 0.34f, 0.52f)
+        val bishop = com.example.vision.PieceSilhouetteProfile(0.36f, 0.34f, 0.36f, 0.56f, 0.06f, 0.72f)
+        val queen = com.example.vision.PieceSilhouetteProfile(0.50f, 0.68f, 0.48f, 0.64f, 0.05f, 0.32f)
+        val king = com.example.vision.PieceSilhouetteProfile(0.53f, 0.58f, 0.52f, 0.66f, 0.04f, 0.38f)
+
+        assertEquals(PieceType.PAWN, com.example.vision.ChessPieceMatcher.classifyProfile(pawn))
+        assertEquals(PieceType.ROOK, com.example.vision.ChessPieceMatcher.classifyProfile(rook))
+        assertEquals(PieceType.KNIGHT, com.example.vision.ChessPieceMatcher.classifyProfile(knight))
+        assertEquals(PieceType.BISHOP, com.example.vision.ChessPieceMatcher.classifyProfile(bishop))
+        assertEquals(PieceType.QUEEN, com.example.vision.ChessPieceMatcher.classifyProfile(queen))
+        assertEquals(PieceType.KING, com.example.vision.ChessPieceMatcher.classifyProfile(king))
+    }
 }

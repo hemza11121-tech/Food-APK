@@ -21,13 +21,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -53,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -86,12 +90,12 @@ import com.example.ui.ChessViewModel
 import com.example.ui.screens.AnalyzerLabScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.BlueDropdownBg
 import com.example.ui.theme.ChessVisionTheme
 import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ObsidianCardBorder
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -178,8 +182,15 @@ private fun ChessVisionScaffold(
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val lastDetection by viewModel.lastDetection.collectAsStateWithLifecycle()
     val lastAnalysis by viewModel.lastAnalysis.collectAsStateWithLifecycle()
+    val liveMoveHistory by viewModel.liveMoveHistory.collectAsStateWithLifecycle()
     val lastError by viewModel.lastError.collectAsStateWithLifecycle()
     val simulator by viewModel.simulator.collectAsStateWithLifecycle()
+    val screenMetrics by viewModel.screenMetrics.collectAsStateWithLifecycle()
+    val config = LocalConfiguration.current
+
+    LaunchedEffect(config.screenWidthDp, config.screenHeightDp, config.orientation) {
+        viewModel.refreshScreenMetrics(context)
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -243,7 +254,8 @@ private fun ChessVisionScaffold(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+        val useRail = maxWidth >= 600.dp || (maxWidth > maxHeight && maxHeight < 480.dp)
+        val isCompactNarrow = maxWidth < 380.dp
         var topLangExpanded by remember { mutableStateOf(false) }
 
         Image(
@@ -261,15 +273,22 @@ private fun ChessVisionScaffold(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                        .padding(horizontal = if (isCompactNarrow) 12.dp else 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(end = 8.dp)
                     )
 
                     Box {
@@ -284,7 +303,7 @@ private fun ChessVisionScaffold(
                                 .testTag("btn_top_language")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = if (isCompactNarrow) 10.dp else 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -295,11 +314,16 @@ private fun ChessVisionScaffold(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "${settings.appLanguage.shortCode} • ${settings.appLanguage.nativeName}",
+                                    text = if (isCompactNarrow) {
+                                        settings.appLanguage.shortCode
+                                    } else {
+                                        "${settings.appLanguage.shortCode} • ${settings.appLanguage.nativeName}"
+                                    },
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = TextPrimary
+                                    color = TextPrimary,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -307,7 +331,7 @@ private fun ChessVisionScaffold(
                         DropdownMenu(
                             expanded = topLangExpanded,
                             onDismissRequest = { topLangExpanded = false },
-                            containerColor = ObsidianBg.copy(alpha = 0.92f)
+                            containerColor = BlueDropdownBg
                         ) {
                             AppLanguage.entries.forEach { lang ->
                                 DropdownMenuItem(
@@ -349,7 +373,7 @@ private fun ChessVisionScaffold(
             },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(containerColor = Color.Transparent) {
+                    NavigationBar(containerColor = DarkBoxBg) {
                         destinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationBarItem(
@@ -367,7 +391,7 @@ private fun ChessVisionScaffold(
                                     selectedTextColor = TextPrimary,
                                     unselectedIconColor = TextSecondary,
                                     unselectedTextColor = TextSecondary,
-                                    indicatorColor = EmeraldPrimary.copy(alpha = 0.22f)
+                                    indicatorColor = EmeraldPrimary.copy(alpha = 0.28f)
                                 ),
                                 modifier = Modifier.testTag(dest.testTag)
                             )
@@ -382,7 +406,7 @@ private fun ChessVisionScaffold(
                     .padding(innerPadding)
             ) {
                 if (useRail) {
-                    NavigationRail(containerColor = Color.Transparent) {
+                    NavigationRail(containerColor = DarkBoxBg) {
                         destinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
@@ -400,7 +424,7 @@ private fun ChessVisionScaffold(
                                     selectedTextColor = TextPrimary,
                                     unselectedIconColor = TextSecondary,
                                     unselectedTextColor = TextSecondary,
-                                    indicatorColor = EmeraldPrimary.copy(alpha = 0.22f)
+                                    indicatorColor = EmeraldPrimary.copy(alpha = 0.28f)
                                 ),
                                 modifier = Modifier.testTag(dest.testTag)
                             )
@@ -424,7 +448,8 @@ private fun ChessVisionScaffold(
                             lastDetection = lastDetection,
                             lastAnalysis = lastAnalysis,
                             lastError = lastError,
-                            recentMoves = simulator.moveHistory,
+                            simulator = simulator,
+                            liveMoveHistory = liveMoveHistory,
                             onLanguageSelected = viewModel::updateAppLanguage,
                             onOpenAccessibilitySettings = ::openAccessibilitySettings,
                             onOpenOverlaySettings = ::openOverlaySettings,
@@ -433,6 +458,9 @@ private fun ChessVisionScaffold(
                             onStopService = viewModel::stopBackgroundService,
                             onAnalyzeNow = viewModel::triggerManualScreenAnalysis,
                             onPreviewOverlay = viewModel::previewCurrentOverlay,
+                            onStepBack = viewModel::stepBackHistory,
+                            onStepForward = viewModel::stepForwardHistory,
+                            onClearHistory = viewModel::clearMoveHistory,
                             onOpenMoveHistoryLab = { navigateToTab(AppDestination.Analyzer.route) }
                         )
                     }
@@ -454,6 +482,9 @@ private fun ChessVisionScaffold(
                             onStepBack = viewModel::stepBackHistory,
                             onStepForward = viewModel::stepForwardHistory,
                             onJumpToStart = viewModel::jumpToStartHistory,
+                            onJumpToEnd = viewModel::stepToEndHistory,
+                            onClearHistory = viewModel::clearMoveHistory,
+                            onBuildPgn = { viewModel.buildPgnText() },
                             onSelectHistoryIndex = viewModel::jumpToHistoryIndex
                         )
                     }
@@ -461,6 +492,7 @@ private fun ChessVisionScaffold(
                     composable(AppDestination.SettingsTab.route) {
                         SettingsScreen(
                             settings = settings,
+                            screenMetrics = screenMetrics,
                             onLanguageChange = viewModel::updateAppLanguage,
                             onEngineChange = viewModel::updateEngineProvider,
                             onTargetEloChange = viewModel::updateTargetElo,

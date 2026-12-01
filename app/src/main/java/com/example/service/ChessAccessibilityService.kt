@@ -2,6 +2,7 @@ package com.example.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.Display
@@ -9,6 +10,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.example.R
 import com.example.chess.BoardDetectionResult
 import com.example.chess.ChessFenEngine
+import com.example.chess.MoveHistoryEntry
 import com.example.chess.PieceColor
 import com.example.chess.SidePreference
 import com.example.chess.UiText
@@ -21,6 +23,7 @@ import com.example.network.EngineApiException
 import com.example.overlay.ChessOverlayManager
 import com.example.vision.AccessibilityBoardParser
 import com.example.vision.ScreenCaptureBoardAnalyzer
+import com.example.vision.ScreenMetricsResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +63,8 @@ class ChessAccessibilityService : AccessibilityService() {
         if (screenshotExecutor == null || screenshotExecutor?.isShutdown == true) {
             screenshotExecutor = Executors.newSingleThreadExecutor()
         }
+        engineRepository.warmUpConnections()
+        ChessAssistantStateHolder.updateScreenMetrics(ScreenMetricsResolver.resolve(this))
         ChessAssistantStateHolder.setAccessibilityConnected(true)
         ChessAssistantStateHolder.setStatusMessage(UiText.Resource(R.string.status_a11y_connected))
 
@@ -108,6 +113,21 @@ class ChessAccessibilityService : AccessibilityService() {
         lastEventScanTimeMs = now
 
         triggerScan(force = false, eventPackage = pkg)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!isServiceActive) return
+        ChessAssistantStateHolder.updateScreenMetrics(
+            ScreenMetricsResolver.fromConfiguration(this, newConfig)
+        )
+        lastAnalyzedBoardSignature = null
+        if (ChessAssistantStateHolder.isOverlayVisible.value) {
+            refreshOverlayFromState()
+        }
+        if (currentSettings.autoScanEnabled) {
+            triggerScan(force = false)
+        }
     }
 
     override fun onInterrupt() {
@@ -234,8 +254,42 @@ class ChessAccessibilityService : AccessibilityService() {
                     return@launch
                 }
 
+                val previousDetection = ChessAssistantStateHolder.lastDetection.value
                 lastAnalyzedBoardSignature = signature
                 ChessAssistantStateHolder.updateDetection(detection)
+
+                if (previousDetection != null && previousDetection.board != detection.board) {
+                    val transition = ChessFenEngine.detectMoveBetweenBoards(
+                        prevBoard = previousDetection.board,
+                        nextBoard = detection.board,
+                        expectedTurn = previousDetection.activeColor
+                    )
+                    if (transition != null) {
+                        val nextPly = ChessAssistantStateHolder.liveMoveHistory.value.size + 1
+                        val fullMove = (nextPly + 1) / 2
+                        ChessAssistantStateHolder.recordLiveMove(
+                            MoveHistoryEntry(
+                                id = System.currentTimeMillis(),
+                                plyNumber = nextPly,
+                                fullMoveNumber = fullMove,
+                                moverColor = transition.moverColor,
+                                uciMove = transition.move,
+                                movedPiece = transition.movingPiece,
+                                capturedPiece = transition.capturedPiece,
+                                sanNotation = transition.sanNotation,
+                                evaluationText = null,
+                                resultingFen = detection.fen,
+                                boardSnapshot = detection.board,
+                                nextTurn = transition.nextTurn
+                            )
+                        )
+                    } else if (ChessFenEngine.countPieces(detection.board) == 32 &&
+                        detection.fen.startsWith("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")
+                    ) {
+                        ChessAssistantStateHolder.clearLiveMoveHistory()
+                    }
+                }
+
                 ChessAssistantStateHolder.setAnalyzing(true)
                 ChessAssistantStateHolder.setStatusMessage(UiText.Resource(R.string.status_board_detected_analyzing))
 
@@ -251,6 +305,7 @@ class ChessAccessibilityService : AccessibilityService() {
 
                 result.onSuccess { analysis ->
                     ChessAssistantStateHolder.updateAnalysis(analysis)
+                    ChessAssistantStateHolder.updateLatestLiveMoveEval(analysis.evaluationText)
                     ChessAssistantStateHolder.setStatusMessage(
                         UiText.Resource(
                             R.string.status_best_move_found,
@@ -372,18 +427,23 @@ class ChessAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun downscaleIfNeeded(source: Bitmap, maxDimTarget: Int): CapturedScreenshot? {
+    private fun downscaleIfNeeded(source: Bitmap, targetShortSidePx: Int): CapturedScreenshot? {
         val copy = source.copy(Bitmap.Config.ARGB_8888, false) ?: return null
         val origW = copy.width
         val origH = copy.height
+        val minDim = minOf(origW, origH)
         val maxDim = maxOf(origW, origH)
-        if (maxDim <= maxDimTarget || origW <= 0 || origH <= 0) {
+        if (minDim <= targetShortSidePx || origW <= 0 || origH <= 0) {
             return CapturedScreenshot(copy, 1f, 1f)
         }
 
-        val scale = maxDimTarget.toFloat() / maxDim.toFloat()
-        val targetW = (origW * scale).toInt().coerceAtLeast(240)
-        val targetH = (origH * scale).toInt().coerceAtLeast(240)
+        // Scale based on shortest dimension so square chessboards keep target detail across portrait, landscape, foldables, and tablets
+        var scale = targetShortSidePx.toFloat() / minDim.toFloat()
+        if (maxDim * scale > 1920f) {
+            scale = 1920f / maxDim.toFloat()
+        }
+        val targetW = (origW * scale).toInt().coerceAtLeast(200)
+        val targetH = (origH * scale).toInt().coerceAtLeast(200)
         return try {
             val scaled = Bitmap.createScaledBitmap(copy, targetW, targetH, false)
             if (scaled !== copy) copy.recycle()

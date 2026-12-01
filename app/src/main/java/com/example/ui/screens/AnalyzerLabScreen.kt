@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Rect
+import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,9 +36,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FirstPage
 import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LastPage
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SwapVert
@@ -74,6 +82,7 @@ import com.example.chess.Square
 import com.example.chess.UiText
 import com.example.ui.SimulatorState
 import com.example.ui.components.ChessBoardView
+import com.example.ui.components.ChessPieceVector
 import com.example.ui.theme.DarkBoxBg
 import com.example.ui.theme.EmeraldBright
 import com.example.ui.theme.EmeraldContainer
@@ -103,6 +112,9 @@ fun AnalyzerLabScreen(
     onStepBack: () -> Unit,
     onStepForward: () -> Unit,
     onJumpToStart: () -> Unit,
+    onJumpToEnd: () -> Unit,
+    onClearHistory: () -> Unit,
+    onBuildPgn: () -> String,
     onSelectHistoryIndex: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -113,16 +125,24 @@ fun AnalyzerLabScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        val isWide = maxWidth >= 720.dp
+        val isWide = maxWidth >= 680.dp
+        val isNarrow = maxWidth < 360.dp
+        val sidePad = if (isNarrow) 12.dp else 16.dp
+        val boardMaxDp = if (isWide) {
+            minOf((maxWidth * 0.48f), (maxHeight - 96.dp).coerceAtLeast(220.dp))
+        } else {
+            minOf(maxWidth - (sidePad * 2), (maxHeight * 0.58f).coerceAtLeast(220.dp))
+        }
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sidePad, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.widthIn(max = if (isWide) 1040.dp else 600.dp),
+                modifier = Modifier.widthIn(max = if (isWide) 1080.dp else 640.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Column {
@@ -219,8 +239,9 @@ fun AnalyzerLabScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(
-                            modifier = Modifier.weight(1.1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.weight(1.05f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             EvaluationBar(analysis = lastAnalysis)
                             ChessBoardView(
@@ -232,17 +253,19 @@ fun AnalyzerLabScreen(
                                 lastMoveSquares = simulator.lastMoveSquares,
                                 interactive = true,
                                 onSquareClick = onSquareTap,
-                                onBoardScreenBoundsChanged = onBoardBoundsChanged
+                                onBoardScreenBoundsChanged = onBoardBoundsChanged,
+                                modifier = Modifier.widthIn(max = boardMaxDp)
                             )
                             Text(
                                 text = stringResource(R.string.tap_piece_hint),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
+                                color = TextSecondary,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         Column(
-                            modifier = Modifier.weight(0.9f),
+                            modifier = Modifier.weight(0.95f),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             LabActionButtons(
@@ -264,6 +287,9 @@ fun AnalyzerLabScreen(
                                 onStepBack = onStepBack,
                                 onStepForward = onStepForward,
                                 onJumpToStart = onJumpToStart,
+                                onJumpToEnd = onJumpToEnd,
+                                onClearHistory = onClearHistory,
+                                onBuildPgn = onBuildPgn,
                                 onSelectIndex = onSelectHistoryIndex
                             )
                         }
@@ -271,17 +297,23 @@ fun AnalyzerLabScreen(
                 } else {
                     EvaluationBar(analysis = lastAnalysis)
 
-                    ChessBoardView(
-                        board = simulator.board,
-                        whiteAtBottom = simulator.whiteAtBottom,
-                        selectedSquare = simulator.selectedSquare,
-                        bestMove = lastAnalysis?.bestMove,
-                        animatedMove = simulator.animatedMove,
-                        lastMoveSquares = simulator.lastMoveSquares,
-                        interactive = true,
-                        onSquareClick = onSquareTap,
-                        onBoardScreenBoundsChanged = onBoardBoundsChanged
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ChessBoardView(
+                            board = simulator.board,
+                            whiteAtBottom = simulator.whiteAtBottom,
+                            selectedSquare = simulator.selectedSquare,
+                            bestMove = lastAnalysis?.bestMove,
+                            animatedMove = simulator.animatedMove,
+                            lastMoveSquares = simulator.lastMoveSquares,
+                            interactive = true,
+                            onSquareClick = onSquareTap,
+                            onBoardScreenBoundsChanged = onBoardBoundsChanged,
+                            modifier = Modifier.widthIn(max = boardMaxDp)
+                        )
+                    }
 
                     Text(
                         text = stringResource(R.string.tap_piece_hint),
@@ -310,6 +342,9 @@ fun AnalyzerLabScreen(
                         onStepBack = onStepBack,
                         onStepForward = onStepForward,
                         onJumpToStart = onJumpToStart,
+                        onJumpToEnd = onJumpToEnd,
+                        onClearHistory = onClearHistory,
+                        onBuildPgn = onBuildPgn,
                         onSelectIndex = onSelectHistoryIndex
                     )
                 }
@@ -560,8 +595,9 @@ private fun ErrorAndAnalysisCards(
                             shape = RoundedCornerShape(50)
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                val latencySuffix = if (lastAnalysis.latencyMs > 0L) " • ${lastAnalysis.latencyMs}ms" else ""
                                 Text(
-                                    text = "${lastAnalysis.evaluationText} • d${lastAnalysis.depth}",
+                                    text = "${lastAnalysis.evaluationText} • d${lastAnalysis.depth}$latencySuffix",
                                     fontFamily = JetBrainsMonoFontFamily,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = GoldAccent,
@@ -601,8 +637,14 @@ private fun MoveHistoryCard(
     onStepBack: () -> Unit,
     onStepForward: () -> Unit,
     onJumpToStart: () -> Unit,
+    onJumpToEnd: () -> Unit,
+    onClearHistory: () -> Unit,
+    onBuildPgn: () -> String,
     onSelectIndex: (Int) -> Unit
 ) {
+    val context = LocalContext.current
+    val pgnCopiedMsg = stringResource(R.string.pgn_copied)
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = DarkBoxBg),
@@ -643,45 +685,102 @@ private fun MoveHistoryCard(
                         Text(
                             text = stringResource(R.string.move_history_count, history.size),
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextPrimary,
+                            color = EmeraldBright,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
 
-                // Navigation controls in LTR so back/forward icons match timeline
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                if (history.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
-                            onClick = onJumpToStart,
-                            enabled = canStepBack,
-                            modifier = Modifier.testTag("btn_history_start")
+                            onClick = {
+                                val pgn = onBuildPgn()
+                                if (pgn.isNotBlank()) {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("PGN", pgn))
+                                    Toast.makeText(context, pgnCopiedMsg, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier
+                                .size(38.dp)
+                                .testTag("btn_copy_pgn")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.FirstPage,
-                                contentDescription = stringResource(R.string.btn_jump_start)
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.btn_copy_pgn),
+                                tint = EmeraldBright,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                         IconButton(
-                            onClick = onStepBack,
-                            enabled = canStepBack,
-                            modifier = Modifier.testTag("btn_history_back")
+                            onClick = onClearHistory,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .testTag("btn_clear_history")
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = stringResource(R.string.btn_undo_move)
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = stringResource(R.string.btn_clear_history),
+                                tint = TextPrimary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-                        IconButton(
-                            onClick = onStepForward,
-                            enabled = canStepForward,
-                            modifier = Modifier.testTag("btn_history_forward")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.btn_redo_move)
-                            )
-                        }
+                    }
+                }
+            }
+
+            // Full 4-button transport controls in LTR so timeline arrows remain consistent
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(DarkBoxBg)
+                        .border(1.dp, ObsidianCardBorder, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onJumpToStart,
+                        enabled = canStepBack,
+                        modifier = Modifier.testTag("btn_history_start")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FirstPage,
+                            contentDescription = stringResource(R.string.btn_jump_start)
+                        )
+                    }
+                    IconButton(
+                        onClick = onStepBack,
+                        enabled = canStepBack,
+                        modifier = Modifier.testTag("btn_history_back")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = stringResource(R.string.btn_undo_move)
+                        )
+                    }
+                    IconButton(
+                        onClick = onStepForward,
+                        enabled = canStepForward,
+                        modifier = Modifier.testTag("btn_history_forward")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.btn_redo_move)
+                        )
+                    }
+                    IconButton(
+                        onClick = onJumpToEnd,
+                        enabled = canStepForward,
+                        modifier = Modifier.testTag("btn_history_end")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LastPage,
+                            contentDescription = stringResource(R.string.btn_jump_end)
+                        )
                     }
                 }
             }
@@ -705,47 +804,63 @@ private fun MoveHistoryCard(
             } else {
                 // Standard chess algebraic notation table always reads LTR (1. e4 e5)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    val rows = buildHistoryDisplayRows(history)
+                    val enableInnerScroll = rows.size > 6
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(if (enableInnerScroll) Modifier.heightIn(max = 260.dp) else Modifier)
                             .clip(RoundedCornerShape(12.dp))
                             .background(DarkBoxBg)
                             .border(1.2.dp, ObsidianCardBorder, RoundedCornerShape(12.dp))
+                            .then(if (enableInnerScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        val pairs = history.chunked(2)
-                        pairs.forEachIndexed { rowIdx, pair ->
-                            val firstIdx = rowIdx * 2
-                            val secondIdx = firstIdx + 1
+                        rows.forEach { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "${pair[0].fullMoveNumber}.",
+                                    text = "${row.moveNumber}.",
                                     fontFamily = JetBrainsMonoFontFamily,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = TextSecondary,
-                                    modifier = Modifier.width(30.dp)
+                                    modifier = Modifier.width(32.dp)
                                 )
-                                MovePill(
-                                    entry = pair[0],
-                                    selected = currentIndex == firstIdx,
-                                    onClick = { onSelectIndex(firstIdx) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("history_move_$firstIdx")
-                                )
-                                if (pair.size > 1) {
+                                if (row.whiteIndex != null) {
                                     MovePill(
-                                        entry = pair[1],
-                                        selected = currentIndex == secondIdx,
-                                        onClick = { onSelectIndex(secondIdx) },
+                                        entry = history[row.whiteIndex],
+                                        selected = currentIndex == row.whiteIndex,
+                                        onClick = { onSelectIndex(row.whiteIndex) },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .testTag("history_move_$secondIdx")
+                                            .testTag("history_move_${row.whiteIndex}")
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = "...",
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                }
+                                if (row.blackIndex != null) {
+                                    MovePill(
+                                        entry = history[row.blackIndex],
+                                        selected = currentIndex == row.blackIndex,
+                                        onClick = { onSelectIndex(row.blackIndex) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("history_move_${row.blackIndex}")
                                     )
                                 } else {
                                     Spacer(modifier = Modifier.weight(1f))
@@ -757,6 +872,34 @@ private fun MoveHistoryCard(
             }
         }
     }
+}
+
+private data class HistoryDisplayRow(
+    val moveNumber: Int,
+    val whiteIndex: Int?,
+    val blackIndex: Int?
+)
+
+private fun buildHistoryDisplayRows(history: List<MoveHistoryEntry>): List<HistoryDisplayRow> {
+    val rows = mutableListOf<HistoryDisplayRow>()
+    var i = 0
+    while (i < history.size) {
+        val current = history[i]
+        if (current.moverColor == PieceColor.WHITE) {
+            val next = history.getOrNull(i + 1)
+            if (next != null && next.moverColor == PieceColor.BLACK) {
+                rows.add(HistoryDisplayRow(current.fullMoveNumber, i, i + 1))
+                i += 2
+            } else {
+                rows.add(HistoryDisplayRow(current.fullMoveNumber, i, null))
+                i += 1
+            }
+        } else {
+            rows.add(HistoryDisplayRow(current.fullMoveNumber, null, i))
+            i += 1
+        }
+    }
+    return rows
 }
 
 @Composable
@@ -776,7 +919,7 @@ private fun MovePill(
                 RoundedCornerShape(8.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -784,10 +927,9 @@ private fun MovePill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(
-                text = entry.movedPiece.unicode,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (entry.moverColor == PieceColor.WHITE) Color(0xFFFFFDF7) else Color(0xFFD1D5DB)
+            ChessPieceVector(
+                piece = entry.movedPiece,
+                modifier = Modifier.size(18.dp)
             )
             Text(
                 text = entry.sanNotation,
@@ -796,6 +938,12 @@ private fun MovePill(
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (selected) EmeraldBright else TextPrimary
             )
+            entry.capturedPiece?.let { captured ->
+                ChessPieceVector(
+                    piece = captured,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
         }
         entry.evaluationText?.let { eval ->
             Text(

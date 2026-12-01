@@ -138,5 +138,15 @@
     <string name="btn_undo_move">Step Back</string>
     <string name="btn_redo_move">Step Forward</string>
     <string name="btn_jump_start">Initial State</string>
+    <string name="btn_jump_end">Latest Move</string>
+    <string name="btn_clear_history">Clear History</string>
+    <string name="btn_copy_pgn">Copy PGN</string>
+    <string name="pgn_copied">PGN copied</string>
     <string name="eval_bar_label">Advantage</string>
+    <string name="compat_screen_dimensions">Auto Screen Size</string>
+    <string name="screen_class_compact">Compact</string>
+    <string name="screen_class_medium">Medium</string>
+    <string name="screen_class_expanded">Expanded</string>
+    <string name="screen_orientation_landscape">Landscape</string>
+    <string name="screen_orientation_portrait">Portrait</string>
 </resources>

@@ -138,5 +138,15 @@
     <string name="btn_undo_move">تراجع</string>
     <string name="btn_redo_move">تقدم</string>
     <string name="btn_jump_start">البداية</string>
+    <string name="btn_jump_end">آخر نقلة</string>
+    <string name="btn_clear_history">مسح السجل</string>
+    <string name="btn_copy_pgn">نسخ PGN</string>
+    <string name="pgn_copied">تم نسخ PGN</string>
     <string name="eval_bar_label">الأفضلية</string>
+    <string name="compat_screen_dimensions">أبعاد الشاشة المكتشفة تلقائياً</string>
+    <string name="screen_class_compact">مدمجة</string>
+    <string name="screen_class_medium">متوسطة</string>
+    <string name="screen_class_expanded">موسّعة</string>
+    <string name="screen_orientation_landscape">أفقي</string>
+    <string name="screen_orientation_portrait">عمودي</string>
 </resources>
