@@ -77,6 +77,10 @@
     <string name="engine_stockfish">Stockfish Online API (موصى به)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">عمق البحث (Depth)</string>
+    <string name="target_elo_title">مستوى قوة التحليل (Elo)</string>
+    <string name="target_elo_max">أقصى قوة (GM)</string>
+    <string name="target_elo_1500_badge">1500 إيلو (نادي)</string>
+    <string name="target_elo_subtitle">يحاكي أداء لاعب بمستوى 1500 إيلو مع استجابة سريعة</string>
     <string name="scan_interval_title">فترة الفحص التلقائي للشاشة</string>
     <string name="overlay_opacity_title">شفافية التراكب المرئي</string>
     <string name="auto_scan_title">التحليل المستمر التلقائي عند تغير الشاشة</string>

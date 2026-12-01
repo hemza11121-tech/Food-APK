@@ -71,4 +71,28 @@ class ChessFenEngineTest {
         assertEquals("O-O", ChessFenEngine.formatSanMove(board, shortCastle, king, null))
         assertEquals("O-O-O", ChessFenEngine.formatSanMove(board, longCastle, king, null))
     }
+
+    @Test
+    fun eloCalibration_1500EloDefaultsToFastClubStrength() {
+        val defaults = com.example.data.UserSettings()
+        assertEquals(1500, defaults.targetElo)
+        assertEquals(5, defaults.searchDepth)
+        assertEquals(350L, defaults.scanIntervalMs)
+
+        assertEquals(5, com.example.network.ChessEngineRepository.calibrateDepthForElo(1500, 12))
+        assertEquals(5, com.example.network.ChessEngineRepository.calibrateDepthForElo(1500, 5))
+        assertEquals(12, com.example.network.ChessEngineRepository.calibrateDepthForElo(2800, 12))
+
+        val pvs = listOf(
+            com.example.network.LichessPv(moves = "e2e4", cp = 35, mate = null),
+            com.example.network.LichessPv(moves = "d2d4", cp = 20, mate = null),
+            com.example.network.LichessPv(moves = "a2a3", cp = -180, mate = null)
+        )
+        val chosen = com.example.network.ChessEngineRepository.selectPvForElo(
+            pvs = pvs,
+            targetElo = 1500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals(true, chosen.moves == "e2e4" || chosen.moves == "d2d4")
+    }
 }

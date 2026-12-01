@@ -21,19 +21,27 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class UserSettings(
     val appLanguage: AppLanguage = AppLanguage.ARABIC,
     val engineProvider: EngineProvider = EngineProvider.STOCKFISH_ONLINE,
-    val searchDepth: Int = 12,
+    val targetElo: Int = DEFAULT_TARGET_ELO,
+    val searchDepth: Int = DEFAULT_SEARCH_DEPTH,
     val autoScanEnabled: Boolean = true,
-    val scanIntervalMs: Long = 1500L,
+    val scanIntervalMs: Long = DEFAULT_SCAN_INTERVAL_MS,
     val overlayOpacity: Float = 0.85f,
     val useScreenshotFallback: Boolean = true,
     val sidePreference: SidePreference = SidePreference.AUTO
-)
+) {
+    companion object {
+        const val DEFAULT_TARGET_ELO = 1500
+        const val DEFAULT_SEARCH_DEPTH = 5
+        const val DEFAULT_SCAN_INTERVAL_MS = 350L
+    }
+}
 
 class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val ENGINE_PROVIDER = stringPreferencesKey("engine_provider")
+        val TARGET_ELO = intPreferencesKey("target_elo")
         val SEARCH_DEPTH = intPreferencesKey("search_depth")
         val AUTO_SCAN_ENABLED = booleanPreferencesKey("auto_scan_enabled")
         val SCAN_INTERVAL_MS = longPreferencesKey("scan_interval_ms")
@@ -58,10 +66,11 @@ class SettingsRepository(private val context: Context) {
         UserSettings(
             appLanguage = language,
             engineProvider = provider,
-            searchDepth = prefs[Keys.SEARCH_DEPTH] ?: 12,
+            targetElo = (prefs[Keys.TARGET_ELO] ?: UserSettings.DEFAULT_TARGET_ELO).coerceIn(800, 2800),
+            searchDepth = (prefs[Keys.SEARCH_DEPTH] ?: UserSettings.DEFAULT_SEARCH_DEPTH).coerceIn(2, 15),
             autoScanEnabled = prefs[Keys.AUTO_SCAN_ENABLED] ?: true,
-            scanIntervalMs = prefs[Keys.SCAN_INTERVAL_MS] ?: 1500L,
-            overlayOpacity = prefs[Keys.OVERLAY_OPACITY] ?: 0.85f,
+            scanIntervalMs = (prefs[Keys.SCAN_INTERVAL_MS] ?: UserSettings.DEFAULT_SCAN_INTERVAL_MS).coerceIn(150L, 4000L),
+            overlayOpacity = (prefs[Keys.OVERLAY_OPACITY] ?: 0.85f).coerceIn(0.40f, 1.0f),
             useScreenshotFallback = prefs[Keys.USE_SCREENSHOT_FALLBACK] ?: true,
             sidePreference = sidePref
         )
@@ -75,8 +84,12 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.ENGINE_PROVIDER] = provider.name }
     }
 
+    suspend fun setTargetElo(elo: Int) {
+        context.dataStore.edit { it[Keys.TARGET_ELO] = elo.coerceIn(800, 2800) }
+    }
+
     suspend fun setSearchDepth(depth: Int) {
-        context.dataStore.edit { it[Keys.SEARCH_DEPTH] = depth.coerceIn(6, 15) }
+        context.dataStore.edit { it[Keys.SEARCH_DEPTH] = depth.coerceIn(2, 15) }
     }
 
     suspend fun setAutoScanEnabled(enabled: Boolean) {
@@ -84,11 +97,11 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setScanIntervalMs(intervalMs: Long) {
-        context.dataStore.edit { it[Keys.SCAN_INTERVAL_MS] = intervalMs.coerceIn(700L, 5000L) }
+        context.dataStore.edit { it[Keys.SCAN_INTERVAL_MS] = intervalMs.coerceIn(150L, 4000L) }
     }
 
     suspend fun setOverlayOpacity(opacity: Float) {
-        context.dataStore.edit { it[Keys.OVERLAY_OPACITY] = opacity.coerceIn(0.35f, 1.0f) }
+        context.dataStore.edit { it[Keys.OVERLAY_OPACITY] = opacity.coerceIn(0.40f, 1.0f) }
     }
 
     suspend fun setUseScreenshotFallback(enabled: Boolean) {

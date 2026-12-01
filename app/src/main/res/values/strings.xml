@@ -77,6 +77,10 @@
     <string name="engine_stockfish">Stockfish Online API (Recommended)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">Search Depth</string>
+    <string name="target_elo_title">Target Strength (Elo)</string>
+    <string name="target_elo_max">Max (GM)</string>
+    <string name="target_elo_1500_badge">1500 Elo (Club)</string>
+    <string name="target_elo_subtitle">Simulates human club play at ~1500 Elo with fast tactical responses</string>
     <string name="scan_interval_title">Auto-Scan Interval</string>
     <string name="overlay_opacity_title">Visual Overlay Opacity</string>
     <string name="auto_scan_title">Continuous auto-analysis on screen changes</string>

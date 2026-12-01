@@ -1,7 +1,6 @@
 package com.example.vision
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Rect
 import com.example.chess.BoardDetectionResult
 import com.example.chess.ChessFenEngine
@@ -89,23 +88,30 @@ object ScreenCaptureBoardAnalyzer {
             val squareSize = bounds.width() / 8f
             if (squareSize < 16f) return null
 
+            val boardWidth = bounds.width().coerceAtLeast(1)
+            val boardHeight = bounds.height().coerceAtLeast(1)
+            if (bounds.left + boardWidth > bitmap.width || bounds.top + boardHeight > bitmap.height) {
+                return null
+            }
+            val boardPixels = IntArray(boardWidth * boardHeight)
+            bitmap.getPixels(boardPixels, 0, boardWidth, bounds.left, bounds.top, boardWidth, boardHeight)
+
             val board = ChessFenEngine.createEmptyBoard()
             var occupiedSquares = 0
 
             for (displayRow in 0..7) {
                 val rank = 7 - displayRow
-                for (file in 0..7) {
-                    val cx = (bounds.left + (file + 0.5f) * squareSize).toInt()
-                        .coerceIn(0, bitmap.width - 1)
-                    val cy = (bounds.top + (displayRow + 0.5f) * squareSize).toInt()
-                        .coerceIn(0, bitmap.height - 1)
-                    val cornerX = (bounds.left + (file + 0.12f) * squareSize).toInt()
-                        .coerceIn(0, bitmap.width - 1)
-                    val cornerY = (bounds.top + (displayRow + 0.12f) * squareSize).toInt()
-                        .coerceIn(0, bitmap.height - 1)
+                val cy = ((displayRow + 0.5f) * squareSize).toInt().coerceIn(0, boardHeight - 1)
+                val cornerY = ((displayRow + 0.12f) * squareSize).toInt().coerceIn(0, boardHeight - 1)
+                val centerRowOffset = cy * boardWidth
+                val cornerRowOffset = cornerY * boardWidth
 
-                    val centerLum = luminance(bitmap.getPixel(cx, cy))
-                    val cornerLum = luminance(bitmap.getPixel(cornerX, cornerY))
+                for (file in 0..7) {
+                    val cx = ((file + 0.5f) * squareSize).toInt().coerceIn(0, boardWidth - 1)
+                    val cornerX = ((file + 0.12f) * squareSize).toInt().coerceIn(0, boardWidth - 1)
+
+                    val centerLum = luminance(boardPixels[centerRowOffset + cx])
+                    val cornerLum = luminance(boardPixels[cornerRowOffset + cornerX])
                     if (abs(centerLum - cornerLum) > 35) {
                         occupiedSquares++
                         val color = if (centerLum > cornerLum + 35) PieceColor.WHITE else PieceColor.BLACK
@@ -142,9 +148,9 @@ object ScreenCaptureBoardAnalyzer {
     }
 
     private fun luminance(pixel: Int): Int {
-        val r = Color.red(pixel)
-        val g = Color.green(pixel)
-        val b = Color.blue(pixel)
-        return (0.299 * r + 0.587 * g + 0.114 * b).toInt()
+        val r = (pixel ushr 16) and 0xFF
+        val g = (pixel ushr 8) and 0xFF
+        val b = pixel and 0xFF
+        return (r * 77 + g * 150 + b * 29) ushr 8
     }
 }

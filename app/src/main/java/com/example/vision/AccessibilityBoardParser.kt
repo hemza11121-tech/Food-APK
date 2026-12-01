@@ -122,7 +122,7 @@ object AccessibilityBoardParser {
         hits: MutableList<SquareNodeHit>,
         boardContainers: MutableList<Rect>
     ) {
-        if (depth > 22 || visitedCounter[0] > 450) return
+        if (depth > 22 || visitedCounter[0] > 450 || hits.size >= 64) return
         visitedCounter[0]++
 
         val bounds = Rect()
@@ -134,7 +134,11 @@ object AccessibilityBoardParser {
         val viewId = runCatching { node.viewIdResourceName.orEmpty().lowercase() }.getOrDefault("")
         val contentDesc = runCatching { node.contentDescription?.toString().orEmpty() }.getOrDefault("")
         val text = runCatching { node.text?.toString().orEmpty() }.getOrDefault("")
-        val combined = "$contentDesc $text".trim()
+        val combined = when {
+            contentDesc.isEmpty() -> text.trim()
+            text.isEmpty() -> contentDesc.trim()
+            else -> "$contentDesc $text".trim()
+        }
 
         if ((viewId.contains("board") || viewId.contains("chess")) &&
             bounds.width() > 250 && kotlin.math.abs(bounds.width() - bounds.height()) < bounds.width() * 0.25f
@@ -146,11 +150,13 @@ object AccessibilityBoardParser {
             val hit = parseSquareAndPiece(combined, viewId, bounds)
             if (hit != null) {
                 hits.add(hit)
+                if (hits.size >= 64) return
             }
         }
 
         val childCount = runCatching { node.childCount }.getOrDefault(0).coerceIn(0, 200)
         for (i in 0 until childCount) {
+            if (hits.size >= 64) break
             val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
             try {
                 traverseNode(child, depth + 1, visitedCounter, hits, boardContainers)

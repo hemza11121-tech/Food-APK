@@ -77,6 +77,10 @@
     <string name="engine_stockfish">Stockfish Online API（推荐）</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">搜索深度 (Depth)</string>
+    <string name="target_elo_title">目标棋力 (Elo)</string>
+    <string name="target_elo_max">最高 (GM)</string>
+    <string name="target_elo_1500_badge">1500 Elo（俱乐部）</string>
+    <string name="target_elo_subtitle">模拟约 1500 Elo 水平并加快响应速度</string>
     <string name="scan_interval_title">自动扫描间隔</string>
     <string name="overlay_opacity_title">悬浮层透明度</string>
     <string name="auto_scan_title">屏幕变化时自动持续分析</string>

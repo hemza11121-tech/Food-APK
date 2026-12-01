@@ -392,7 +392,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val result = engineRepository.analyzePosition(
                 fen = sim.fen,
                 provider = currentSettings.engineProvider,
-                depth = currentSettings.searchDepth
+                depth = currentSettings.searchDepth,
+                targetElo = currentSettings.targetElo
             )
 
             ChessAssistantStateHolder.setAnalyzing(false)
@@ -501,6 +502,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateEngineProvider(provider: EngineProvider) {
         viewModelScope.launch { settingsRepository.setEngineProvider(provider) }
+    }
+
+    fun updateTargetElo(elo: Int) {
+        viewModelScope.launch { settingsRepository.setTargetElo(elo) }
     }
 
     fun updateSearchDepth(depth: Int) {

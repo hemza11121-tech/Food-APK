@@ -51,6 +51,8 @@ class ChessAccessibilityService : AccessibilityService() {
     private var lastScreenshotAttemptMs = 0L
     private var lastAnalyzedBoardSignature: String? = null
     private var activeAnalyzeJob: Job? = null
+    private var pendingRescan = false
+    private var pendingRescanPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -124,6 +126,8 @@ class ChessAccessibilityService : AccessibilityService() {
 
     private fun teardownServiceState() {
         isServiceActive = false
+        pendingRescan = false
+        pendingRescanPackage = null
         activeAnalyzeJob?.cancel()
         activeAnalyzeJob = null
         ChessAssistantStateHolder.setAccessibilityConnected(false)
@@ -136,8 +140,15 @@ class ChessAccessibilityService : AccessibilityService() {
 
     private fun triggerScan(force: Boolean, eventPackage: String? = null) {
         if (!isServiceActive) return
-        if (activeAnalyzeJob?.isActive == true && !force) return
+        if (activeAnalyzeJob?.isActive == true && !force) {
+            pendingRescan = true
+            if (!eventPackage.isNullOrBlank()) {
+                pendingRescanPackage = eventPackage
+            }
+            return
+        }
 
+        pendingRescan = false
         activeAnalyzeJob?.cancel()
         activeAnalyzeJob = serviceScope.launch {
             try {
@@ -172,7 +183,7 @@ class ChessAccessibilityService : AccessibilityService() {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                 ) {
                     lastScreenshotAttemptMs = now
-                    val captured = withTimeoutOrNull(3000L) {
+                    val captured = withTimeoutOrNull(SCREENSHOT_TIMEOUT_MS) {
                         captureAccessibilityBitmap()
                     }
                     if (captured != null && !captured.bitmap.isRecycled) {
@@ -231,7 +242,8 @@ class ChessAccessibilityService : AccessibilityService() {
                 val result = engineRepository.analyzePosition(
                     fen = detection.fen,
                     provider = currentSettings.engineProvider,
-                    depth = currentSettings.searchDepth
+                    depth = currentSettings.searchDepth,
+                    targetElo = currentSettings.targetElo
                 )
 
                 ChessAssistantStateHolder.setAnalyzing(false)
@@ -262,6 +274,15 @@ class ChessAccessibilityService : AccessibilityService() {
                 val msg = t.localizedMessage?.let { UiText.Dynamic(it) }
                     ?: UiText.Resource(R.string.err_engine_connection)
                 ChessAssistantStateHolder.setError(msg)
+            } finally {
+                if (isServiceActive && pendingRescan) {
+                    val pkgToScan = pendingRescanPackage
+                    pendingRescan = false
+                    pendingRescanPackage = null
+                    serviceScope.launch {
+                        triggerScan(force = false, eventPackage = pkgToScan)
+                    }
+                }
             }
         }
     }
@@ -352,11 +373,11 @@ class ChessAccessibilityService : AccessibilityService() {
         val origW = copy.width
         val origH = copy.height
         val maxDim = maxOf(origW, origH)
-        if (maxDim <= 1080 || origW <= 0 || origH <= 0) {
+        if (maxDim <= VISION_MAX_DIM || origW <= 0 || origH <= 0) {
             return CapturedScreenshot(copy, 1f, 1f)
         }
 
-        val scale = 1080f / maxDim.toFloat()
+        val scale = VISION_MAX_DIM.toFloat() / maxDim.toFloat()
         val targetW = (origW * scale).toInt().coerceAtLeast(240)
         val targetH = (origH * scale).toInt().coerceAtLeast(240)
         return try {
@@ -373,6 +394,8 @@ class ChessAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val MIN_AUTO_SCREENSHOT_INTERVAL_MS = 2800L
+        private const val MIN_AUTO_SCREENSHOT_INTERVAL_MS = 650L
+        private const val SCREENSHOT_TIMEOUT_MS = 1400L
+        private const val VISION_MAX_DIM = 720
     }
 }

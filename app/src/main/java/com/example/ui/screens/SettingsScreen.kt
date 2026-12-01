@@ -63,6 +63,7 @@ fun SettingsScreen(
     settings: UserSettings,
     onLanguageChange: (AppLanguage) -> Unit,
     onEngineChange: (EngineProvider) -> Unit,
+    onTargetEloChange: (Int) -> Unit,
     onDepthChange: (Int) -> Unit,
     onAutoScanChange: (Boolean) -> Unit,
     onScanIntervalChange: (Long) -> Unit,
@@ -218,16 +219,54 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    val eloDisplay = if (settings.targetElo >= 2600) {
+                        stringResource(R.string.target_elo_max)
+                    } else {
+                        "${settings.targetElo} Elo"
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.target_elo_title)}: $eloDisplay",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GoldAccent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = settings.targetElo == UserSettings.DEFAULT_TARGET_ELO,
+                            onClick = { onTargetEloChange(UserSettings.DEFAULT_TARGET_ELO) },
+                            label = { Text(stringResource(R.string.target_elo_1500_badge)) },
+                            modifier = Modifier.testTag("chip_elo_1500")
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.target_elo_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Slider(
+                        value = settings.targetElo.toFloat().coerceIn(800f, 2800f),
+                        onValueChange = { onTargetEloChange((it / 100f).roundToInt() * 100) },
+                        valueRange = 800f..2800f,
+                        steps = 19,
+                        modifier = Modifier.testTag("slider_target_elo")
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
                         text = "${stringResource(R.string.search_depth_title)}: ${settings.searchDepth}",
                         style = MaterialTheme.typography.titleMedium,
                         color = EmeraldBright
                     )
                     Slider(
-                        value = settings.searchDepth.toFloat().coerceIn(6f, 15f),
+                        value = settings.searchDepth.toFloat().coerceIn(2f, 15f),
                         onValueChange = { onDepthChange(it.roundToInt()) },
-                        valueRange = 6f..15f,
-                        steps = 8,
+                        valueRange = 2f..15f,
+                        steps = 12,
                         modifier = Modifier.testTag("slider_depth")
                     )
                 }
@@ -287,9 +326,9 @@ fun SettingsScreen(
                         color = TextPrimary
                     )
                     Slider(
-                        value = settings.scanIntervalMs.toFloat().coerceIn(700f, 4000f),
-                        onValueChange = { onScanIntervalChange((it / 100f).roundToInt() * 100L) },
-                        valueRange = 700f..4000f,
+                        value = settings.scanIntervalMs.toFloat().coerceIn(150f, 4000f),
+                        onValueChange = { onScanIntervalChange((it / 50f).roundToInt() * 50L) },
+                        valueRange = 150f..4000f,
                         modifier = Modifier.testTag("slider_scan_interval")
                     )
 

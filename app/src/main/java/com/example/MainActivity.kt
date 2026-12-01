@@ -318,6 +318,7 @@ private fun ChessVisionScaffold(
                             settings = settings,
                             onLanguageChange = viewModel::updateAppLanguage,
                             onEngineChange = viewModel::updateEngineProvider,
+                            onTargetEloChange = viewModel::updateTargetElo,
                             onDepthChange = viewModel::updateSearchDepth,
                             onAutoScanChange = viewModel::updateAutoScanEnabled,
                             onScanIntervalChange = viewModel::updateScanIntervalMs,
