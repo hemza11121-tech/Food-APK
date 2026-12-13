@@ -10,7 +10,7 @@
 
     <!-- Hero & Status -->
     <string name="hero_title">كاشف الشطرنج الذكي</string>
-    <string name="hero_subtitle">قراءة مستمرة عبر خدمة الوصول • تحليل Stockfish و Lichess API</string>
+    <string name="hero_subtitle">قراءة مستمرة عبر خدمة الوصول • تحليل Stockfish 19 NNUE و Lichess</string>
     <string name="status_active">الخدمة نشطة في الخلفية</string>
     <string name="status_paused">الخدمة متوقفة مؤقتاً</string>
     <string name="status_ready">جاهز للتشغيل</string>
@@ -74,7 +74,8 @@
     <string name="language_section_title">لغة التطبيق</string>
     <string name="language_section_subtitle">التبديل الفوري بين لغات الواجهة والتراكب المرئي</string>
     <string name="engine_provider_title">مصدر محرك الشطرنج (API)</string>
-    <string name="engine_stockfish">Stockfish Online API (موصى به)</string>
+    <string name="engine_stockfish_19">Stockfish 19 NNUE • آخر إصدار (موصى به)</string>
+    <string name="engine_stockfish">Stockfish 17.1 Online (احتياطي v2)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">عمق البحث (Depth)</string>
     <string name="target_elo_title">مستوى قوة التحليل (Elo)</string>
@@ -95,6 +96,8 @@
     <string name="method_screenshot">تحليل لقطة الشاشة</string>
     <string name="method_simulator">محاكي الرقعة التفاعلي</string>
     <string name="compat_info_title">توافق النظام</string>
+    <string name="compat_engine_version">إصدار محرك الشطرنج</string>
+    <string name="compat_engine_value">Stockfish 19 (SFNNv16 NNUE)</string>
     <string name="compat_android_version">إصدار أندرويد</string>
     <string name="compat_fgs_type">نوع خدمة الخلفية</string>
     <string name="compat_fgs_special_use">specialUse (متوافق مع Android 14+)</string>
@@ -149,4 +152,10 @@
     <string name="screen_class_expanded">موسّعة</string>
     <string name="screen_orientation_landscape">أفقي</string>
     <string name="screen_orientation_portrait">عمودي</string>
+    <string name="compat_auto_grid">شبكة محلل الرقعة</string>
+    <string name="compat_auto_grid_value">تلقائية 8×8 (شكل الرقعة × الشاشة)</string>
+    <string name="grid_shape_label">شكل الشبكة</string>
+    <string name="board_shape_square">مربعة</string>
+    <string name="board_shape_wide">مستطيلة عريضة</string>
+    <string name="board_shape_tall">مستطيلة طولية</string>
 </resources>

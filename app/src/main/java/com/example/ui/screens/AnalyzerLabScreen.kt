@@ -130,9 +130,9 @@ fun AnalyzerLabScreen(
         val isNarrow = maxWidth < 360.dp
         val sidePad = if (isNarrow) 12.dp else 16.dp
         val boardMaxDp = if (isWide) {
-            minOf((maxWidth * 0.48f), (maxHeight - 96.dp).coerceAtLeast(220.dp))
+            minOf((maxWidth * 0.48f), (maxHeight - 88.dp).coerceAtLeast(160.dp))
         } else {
-            minOf(maxWidth - (sidePad * 2), (maxHeight * 0.58f).coerceAtLeast(220.dp))
+            minOf(maxWidth - (sidePad * 2), (maxHeight * 0.58f).coerceAtLeast(160.dp))
         }
 
         Column(

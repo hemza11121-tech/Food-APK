@@ -111,7 +111,8 @@ object AccessibilityBoardParser {
             true
         }
 
-        val bestBounds = selectBestBoardBounds(unionBounds, candidateBoardContainers)
+        val reconstructedBounds = reconstructFullGridBounds(hits, whiteAtBottom) ?: unionBounds
+        val bestBounds = selectBestBoardBounds(reconstructedBounds, unionBounds, candidateBoardContainers)
         val fen = ChessFenEngine.toFen(board, activeColorHint)
 
         return BoardDetectionResult(
@@ -122,7 +123,12 @@ object AccessibilityBoardParser {
             sourcePackage = sourcePackage,
             detectionMethod = DetectionMethod.ACCESSIBILITY_TREE,
             fen = fen,
-            pieceCount = pieceCount
+            pieceCount = pieceCount,
+            gridGeometry = com.example.chess.BoardGridGeometry(
+                bounds = bestBounds,
+                squareWidthPx = bestBounds.width() / 8f,
+                squareHeightPx = bestBounds.height() / 8f
+            )
         )
     }
 
@@ -153,9 +159,11 @@ object AccessibilityBoardParser {
             else -> "$contentDesc $text".trim()
         }
 
+        val containerRatio = if (bounds.height() > 0) bounds.width().toFloat() / bounds.height().toFloat() else 0f
         if ((viewId.contains("board") || viewId.contains("chess")) &&
             bounds.width() >= minBoardContainerPx &&
-            kotlin.math.abs(bounds.width() - bounds.height()) < bounds.width() * 0.25f
+            bounds.height() >= minBoardContainerPx &&
+            containerRatio in 0.58f..1.72f
         ) {
             boardContainers.add(Rect(bounds))
         }
@@ -277,11 +285,46 @@ object AccessibilityBoardParser {
         else -> null
     }
 
-    private fun selectBestBoardBounds(unionBounds: Rect, containers: List<Rect>): Rect {
-        val squareContainer = containers.firstOrNull { container ->
-            container.width() >= unionBounds.width() * 0.9f &&
-                kotlin.math.abs(container.width() - container.height()) < container.width() * 0.12f
+    private fun reconstructFullGridBounds(hits: List<SquareNodeHit>, whiteAtBottom: Boolean): Rect? {
+        val validHits = hits.filter { !it.bounds.isEmpty && it.bounds.width() > 6 && it.bounds.height() > 6 }
+        if (validHits.isEmpty()) return null
+
+        val widths = validHits.map { it.bounds.width() }.sorted()
+        val heights = validHits.map { it.bounds.height() }.sorted()
+        val medSqW = widths[widths.size / 2].toFloat()
+        val medSqH = heights[heights.size / 2].toFloat()
+        if (medSqW / medSqH !in 0.58f..1.72f) return null
+
+        val estLefts = validHits.map { hit ->
+            val col = if (whiteAtBottom) hit.square.file else 7 - hit.square.file
+            hit.bounds.left - col * medSqW
+        }.sorted()
+        val estTops = validHits.map { hit ->
+            val row = if (whiteAtBottom) 7 - hit.square.rank else hit.square.rank
+            hit.bounds.top - row * medSqH
+        }.sorted()
+
+        val left = estLefts[estLefts.size / 2].toInt()
+        val top = estTops[estTops.size / 2].toInt()
+        val boardW = (medSqW * 8f).toInt().coerceAtLeast(64)
+        val boardH = (medSqH * 8f).toInt().coerceAtLeast(64)
+        return Rect(left, top, left + boardW, top + boardH)
+    }
+
+    private fun selectBestBoardBounds(
+        reconstructedBounds: Rect,
+        unionBounds: Rect,
+        containers: List<Rect>
+    ): Rect {
+        val target = if (!reconstructedBounds.isEmpty) reconstructedBounds else unionBounds
+        val matchedContainer = containers.firstOrNull { container ->
+            val ratio = if (container.height() > 0) container.width().toFloat() / container.height().toFloat() else 0f
+            ratio in 0.58f..1.72f &&
+                container.width() >= unionBounds.width() * 0.9f &&
+                container.height() >= unionBounds.height() * 0.9f &&
+                kotlin.math.abs(container.width() - target.width()) <= target.width() * 0.16f &&
+                kotlin.math.abs(container.height() - target.height()) <= target.height() * 0.16f
         }
-        return squareContainer ?: unionBounds
+        return matchedContainer ?: target
     }
 }

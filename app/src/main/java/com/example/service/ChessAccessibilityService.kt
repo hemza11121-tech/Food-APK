@@ -217,13 +217,16 @@ class ChessAccessibilityService : AccessibilityService() {
                                 rawDetection?.let { det ->
                                     val bounds = det.boardBounds
                                     if (bounds != null && (captured.scaleX != 1f || captured.scaleY != 1f)) {
+                                        val scaledBounds = android.graphics.Rect(
+                                            (bounds.left / captured.scaleX).toInt(),
+                                            (bounds.top / captured.scaleY).toInt(),
+                                            (bounds.right / captured.scaleX).toInt(),
+                                            (bounds.bottom / captured.scaleY).toInt()
+                                        )
                                         det.copy(
-                                            boardBounds = android.graphics.Rect(
-                                                (bounds.left / captured.scaleX).toInt(),
-                                                (bounds.top / captured.scaleY).toInt(),
-                                                (bounds.right / captured.scaleX).toInt(),
-                                                (bounds.bottom / captured.scaleY).toInt()
-                                            )
+                                            boardBounds = scaledBounds,
+                                            gridGeometry = det.gridGeometry?.scaled(captured.scaleX, captured.scaleY)
+                                                ?: com.example.chess.BoardGridGeometry(scaledBounds)
                                         )
                                     } else {
                                         det

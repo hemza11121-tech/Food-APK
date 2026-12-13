@@ -69,6 +69,7 @@ fun ChessBoardView(
     selectedSquare: Square?,
     bestMove: UciMove?,
     modifier: Modifier = Modifier,
+    boardAspectRatio: Float = 1f,
     animatedMove: AnimatedMoveState? = null,
     lastMoveSquares: Pair<Square, Square>? = null,
     interactive: Boolean = true,
@@ -77,6 +78,7 @@ fun ChessBoardView(
 ) {
     val rootView = LocalView.current
     val density = LocalDensity.current
+    val clampedAspect = boardAspectRatio.coerceIn(0.65f, 1.55f)
 
     val moveProgress = remember { Animatable(1f) }
     LaunchedEffect(animatedMove?.moveId) {
@@ -98,7 +100,7 @@ fun ChessBoardView(
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .aspectRatio(clampedAspect)
                 .clip(RoundedCornerShape(14.dp))
                 .border(2.dp, ObsidianCardBorder, RoundedCornerShape(14.dp))
                 .onGloballyPositioned { coords ->
@@ -117,10 +119,13 @@ fun ChessBoardView(
                     }
                 }
         ) {
-            val squareSize = maxWidth / 8f
-            val squareSizePx = with(density) { squareSize.toPx() }
-            val coordFontSize = (squareSize.value * 0.22f).coerceIn(7f, 12f).sp
-            val coordPad = (squareSize * 0.05f).coerceIn(1.dp, 4.dp)
+            val squareWidth = maxWidth / 8f
+            val squareHeight = maxHeight / 8f
+            val minSquare = minOf(squareWidth, squareHeight)
+            val squareWidthPx = with(density) { squareWidth.toPx() }
+            val squareHeightPx = with(density) { squareHeight.toPx() }
+            val coordFontSize = (minSquare.value * 0.22f).coerceIn(7f, 12f).sp
+            val coordPad = (minSquare * 0.05f).coerceIn(1.dp, 4.dp)
 
             Column(modifier = Modifier.fillMaxSize()) {
                 for (displayRow in 0..7) {
@@ -215,13 +220,13 @@ fun ChessBoardView(
                 val toRow = if (whiteAtBottom) 7 - animatedMove.to.rank else animatedMove.to.rank
 
                 val t = moveProgress.value
-                val currentX = (fromCol + (toCol - fromCol) * t) * squareSizePx
-                val currentY = (fromRow + (toRow - fromRow) * t) * squareSizePx
+                val currentX = (fromCol + (toCol - fromCol) * t) * squareWidthPx
+                val currentY = (fromRow + (toRow - fromRow) * t) * squareHeightPx
                 val liftScale = 1f + 0.14f * sin(t * PI).toFloat()
 
                 Box(
                     modifier = Modifier
-                        .size(squareSize)
+                        .size(width = squareWidth, height = squareHeight)
                         .offset { IntOffset(currentX.roundToInt(), currentY.roundToInt()) }
                         .graphicsLayer {
                             scaleX = liftScale
@@ -241,6 +246,7 @@ fun ChessBoardView(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val sqW = size.width / 8f
                     val sqH = size.height / 8f
+                    val unitSq = minOf(sqW, sqH)
 
                     fun centerOf(sq: Square): Offset {
                         val col = if (whiteAtBottom) sq.file else 7 - sq.file
@@ -251,7 +257,7 @@ fun ChessBoardView(
                     val start = centerOf(bestMove.from)
                     val end = centerOf(bestMove.to)
                     val angle = atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble())
-                    val headLen = (sqW * 0.42f).coerceIn(18f, 44f)
+                    val headLen = (unitSq * 0.42f).coerceIn(18f, 44f)
                     val shaftEnd = Offset(
                         end.x - (headLen * 0.65f * cos(angle)).toFloat(),
                         end.y - (headLen * 0.65f * sin(angle)).toFloat()
@@ -261,14 +267,14 @@ fun ChessBoardView(
                         color = EmeraldPrimary.copy(alpha = 0.35f),
                         start = start,
                         end = shaftEnd,
-                        strokeWidth = sqW * 0.24f,
+                        strokeWidth = unitSq * 0.24f,
                         cap = StrokeCap.Round
                     )
                     drawLine(
                         color = EmeraldBright.copy(alpha = 0.92f),
                         start = start,
                         end = shaftEnd,
-                        strokeWidth = sqW * 0.13f,
+                        strokeWidth = unitSq * 0.13f,
                         cap = StrokeCap.Round
                     )
 
@@ -290,7 +296,7 @@ fun ChessBoardView(
 
                     drawCircle(
                         color = GoldAccent.copy(alpha = 0.5f),
-                        radius = sqW * 0.42f,
+                        radius = unitSq * 0.42f,
                         center = start,
                         style = Stroke(width = 3f)
                     )

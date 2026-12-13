@@ -20,7 +20,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 data class UserSettings(
     val appLanguage: AppLanguage = AppLanguage.ARABIC,
-    val engineProvider: EngineProvider = EngineProvider.STOCKFISH_ONLINE,
+    val engineProvider: EngineProvider = EngineProvider.STOCKFISH_19,
     val targetElo: Int = DEFAULT_TARGET_ELO,
     val searchDepth: Int = DEFAULT_SEARCH_DEPTH,
     val autoScanEnabled: Boolean = true,
@@ -35,6 +35,7 @@ data class UserSettings(
         const val MAX_ELO = 2500
         const val DEFAULT_TARGET_ELO = 1500
         const val DEFAULT_SEARCH_DEPTH = 5
+        const val MAX_SEARCH_DEPTH = 18
         const val DEFAULT_SCAN_INTERVAL_MS = 350L
         const val MIN_VISION_RESOLUTION_PX = 360
         const val MAX_VISION_RESOLUTION_PX = 1080
@@ -64,7 +65,7 @@ class SettingsRepository(private val context: Context) {
 
         val provider = prefs[Keys.ENGINE_PROVIDER]?.let { name ->
             runCatching { EngineProvider.valueOf(name) }.getOrNull()
-        } ?: EngineProvider.STOCKFISH_ONLINE
+        } ?: EngineProvider.STOCKFISH_19
 
         val sidePref = prefs[Keys.SIDE_PREFERENCE]?.let { name ->
             runCatching { SidePreference.valueOf(name) }.getOrNull()
@@ -75,7 +76,8 @@ class SettingsRepository(private val context: Context) {
             engineProvider = provider,
             targetElo = (prefs[Keys.TARGET_ELO] ?: UserSettings.DEFAULT_TARGET_ELO)
                 .coerceIn(UserSettings.MIN_ELO, UserSettings.MAX_ELO),
-            searchDepth = (prefs[Keys.SEARCH_DEPTH] ?: UserSettings.DEFAULT_SEARCH_DEPTH).coerceIn(2, 15),
+            searchDepth = (prefs[Keys.SEARCH_DEPTH] ?: UserSettings.DEFAULT_SEARCH_DEPTH)
+                .coerceIn(2, UserSettings.MAX_SEARCH_DEPTH),
             autoScanEnabled = prefs[Keys.AUTO_SCAN_ENABLED] ?: true,
             scanIntervalMs = (prefs[Keys.SCAN_INTERVAL_MS] ?: UserSettings.DEFAULT_SCAN_INTERVAL_MS)
                 .coerceIn(150L, 4000L),
@@ -102,7 +104,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setSearchDepth(depth: Int) {
-        context.dataStore.edit { it[Keys.SEARCH_DEPTH] = depth.coerceIn(2, 15) }
+        context.dataStore.edit { it[Keys.SEARCH_DEPTH] = depth.coerceIn(2, UserSettings.MAX_SEARCH_DEPTH) }
     }
 
     suspend fun setAutoScanEnabled(enabled: Boolean) {

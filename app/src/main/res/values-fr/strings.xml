@@ -10,7 +10,7 @@
 
     <!-- Hero & Status -->
     <string name="hero_title">Chess Vision Intelligent</string>
-    <string name="hero_subtitle">Lecture continue par accessibilité • API Stockfish &amp; Lichess</string>
+    <string name="hero_subtitle">Lecture continue par accessibilité • Stockfish 19 NNUE &amp; Lichess</string>
     <string name="status_active">Service actif en arrière-plan</string>
     <string name="status_paused">Service en pause</string>
     <string name="status_ready">Prêt à démarrer</string>
@@ -74,7 +74,8 @@
     <string name="language_section_title">Langue de l\'application</string>
     <string name="language_section_subtitle">Changez instantanément la langue de l\'interface et de la superposition</string>
     <string name="engine_provider_title">Moteur d\'échecs (API)</string>
-    <string name="engine_stockfish">Stockfish Online API (Recommandé)</string>
+    <string name="engine_stockfish_19">Stockfish 19 NNUE • Dernier (Recommandé)</string>
+    <string name="engine_stockfish">Stockfish 17.1 Online (Secours v2)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">Profondeur de recherche</string>
     <string name="target_elo_title">Force cible (Elo)</string>
@@ -95,6 +96,8 @@
     <string name="method_screenshot">Capture d\'écran</string>
     <string name="method_simulator">Échiquier interactif</string>
     <string name="compat_info_title">Compatibilité système</string>
+    <string name="compat_engine_version">Moteur d\'échecs</string>
+    <string name="compat_engine_value">Stockfish 19 (SFNNv16 NNUE)</string>
     <string name="compat_android_version">Version Android</string>
     <string name="compat_fgs_type">Type de service</string>
     <string name="compat_fgs_special_use">specialUse (Conforme Android 14+)</string>
@@ -149,4 +152,10 @@
     <string name="screen_class_expanded">Étendu</string>
     <string name="screen_orientation_landscape">Paysage</string>
     <string name="screen_orientation_portrait">Portrait</string>
+    <string name="compat_auto_grid">Grille d\'analyse</string>
+    <string name="compat_auto_grid_value">Auto 8×8 (Échiquier × Écran)</string>
+    <string name="grid_shape_label">Forme de grille</string>
+    <string name="board_shape_square">Carrée</string>
+    <string name="board_shape_wide">Rect. large</string>
+    <string name="board_shape_tall">Rect. haut</string>
 </resources>

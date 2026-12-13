@@ -195,4 +195,118 @@ class ChessFenEngineTest {
         assertEquals(PieceType.QUEEN, com.example.vision.ChessPieceMatcher.classifyProfile(queen))
         assertEquals(PieceType.KING, com.example.vision.ChessPieceMatcher.classifyProfile(king))
     }
+
+    @Test
+    fun stockfish19_defaultsAndDepth18_configuredCorrectly() {
+        val defaults = com.example.data.UserSettings()
+        assertEquals(com.example.chess.EngineProvider.STOCKFISH_19, defaults.engineProvider)
+        assertEquals(18, com.example.data.UserSettings.MAX_SEARCH_DEPTH)
+        assertEquals(18, com.example.network.ChessEngineRepository.calibrateDepthForElo(2500, 18))
+    }
+
+    @Test
+    fun stockfish19Parser_parsesSingleObjectMultiPvArrayAndEdgeCases() {
+        val singleJson = """
+            {
+              "text": "Move e2 → e4 (e4): [+0.35]",
+              "eval": 0.35,
+              "move": "e2e4",
+              "lan": "e2e4",
+              "san": "e4",
+              "depth": 18,
+              "winChance": 53.8,
+              "continuationArr": ["e2e4", "e7e5", "g1f3"],
+              "mate": null
+            }
+        """.trimIndent()
+        val singleParsed = com.example.network.Stockfish19Parser.parseResponse(singleJson)
+        assertNull(singleParsed.errorMessage)
+        assertEquals(1, singleParsed.variants.size)
+        val first = singleParsed.variants.first()
+        assertEquals("e2e4", first.move)
+        assertEquals("e4", first.san)
+        assertEquals(18, first.depth)
+        assertEquals(0.35, first.evaluation!!, 0.001)
+        assertEquals(53.8, first.winChance!!, 0.001)
+        assertEquals("e2e4 e7e5 g1f3", first.continuation)
+        assertNull(first.mate)
+
+        val multiJson = """
+            [
+              {"move":"d1h5","eval":9.5,"mate":"2","depth":16,"continuationArr":["d1h5","g7g6"]},
+              {"move":"e2e4","centipawns":"-250","mate":"3","text":"Black is winning","depth":16}
+            ]
+        """.trimIndent()
+        val multiParsed = com.example.network.Stockfish19Parser.parseResponse(multiJson)
+        assertEquals(2, multiParsed.variants.size)
+        assertEquals(2, multiParsed.variants[0].mate)
+        assertEquals(-3, multiParsed.variants[1].mate)
+        assertEquals(-2.5, multiParsed.variants[1].evaluation!!, 0.001)
+
+        val errParsed = com.example.network.Stockfish19Parser.parseResponse("""{"error":"INVALID_FEN"}""")
+        assertEquals(0, errParsed.variants.size)
+        assertEquals("INVALID_FEN", errParsed.errorMessage)
+    }
+
+    @Test
+    fun stockfish19VariantSelection_respectsEloLevels() {
+        val variants = listOf(
+            com.example.network.Stockfish19Variant("e2e4", "e4", 0.40, null, 18, "e2e4", 54.0, null),
+            com.example.network.Stockfish19Variant("d2d4", "d4", 0.25, null, 18, "d2d4", 52.0, null),
+            com.example.network.Stockfish19Variant("a2a3", "a3", -1.60, null, 18, "a2a3", 30.0, null)
+        )
+        val gmChoice = com.example.network.ChessEngineRepository.selectStockfish19VariantForElo(
+            variants = variants,
+            targetElo = 2500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals("e2e4", gmChoice.move)
+
+        val clubChoice = com.example.network.ChessEngineRepository.selectStockfish19VariantForElo(
+            variants = variants,
+            targetElo = 1500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals(true, clubChoice.move in listOf("e2e4", "d2d4"))
+
+        val beginnerChoice = com.example.network.ChessEngineRepository.selectStockfish19VariantForElo(
+            variants = variants,
+            targetElo = 500,
+            fen = ChessFenEngine.STARTING_FEN
+        )
+        assertEquals(true, beginnerChoice.move in listOf("e2e4", "d2d4", "a2a3"))
+    }
+
+    @Test
+    fun screenShape_classifiesPortraitFoldableAndTabletShapes() {
+        val portraitTall = com.example.vision.ScreenMetricsInfo(
+            widthPx = 1080,
+            heightPx = 2400,
+            density = 2.75f,
+            widthDp = 392,
+            heightDp = 872,
+            layoutClass = com.example.vision.ScreenLayoutClass.COMPACT
+        )
+        assertEquals(com.example.vision.ScreenShape.PORTRAIT_TALL, portraitTall.screenShape)
+
+        val foldable = com.example.vision.ScreenMetricsInfo(
+            widthPx = 1800,
+            heightPx = 1850,
+            density = 2.5f,
+            widthDp = 720,
+            heightDp = 740,
+            layoutClass = com.example.vision.ScreenLayoutClass.MEDIUM
+        )
+        assertEquals(com.example.vision.ScreenShape.SQUARE_FOLDABLE, foldable.screenShape)
+
+        val tabletLandscape = com.example.vision.ScreenMetricsInfo(
+            widthPx = 2560,
+            heightPx = 1600,
+            density = 2.0f,
+            widthDp = 1280,
+            heightDp = 800,
+            layoutClass = com.example.vision.ScreenLayoutClass.EXPANDED
+        )
+        assertEquals(com.example.vision.ScreenShape.LANDSCAPE_TABLET, tabletLandscape.screenShape)
+    }
 }

@@ -10,7 +10,7 @@
 
     <!-- Hero & Status -->
     <string name="hero_title">Умный Chess Vision</string>
-    <string name="hero_subtitle">Чтение экрана через Accessibility • Stockfish и Lichess API</string>
+    <string name="hero_subtitle">Чтение экрана через Accessibility • Stockfish 19 NNUE и Lichess</string>
     <string name="status_active">Служба активна в фоне</string>
     <string name="status_paused">Служба приостановлена</string>
     <string name="status_ready">Готово к запуску</string>
@@ -74,7 +74,8 @@
     <string name="language_section_title">Язык приложения</string>
     <string name="language_section_subtitle">Мгновенное переключение языка интерфейса и оверлея</string>
     <string name="engine_provider_title">Шахматный движок (API)</string>
-    <string name="engine_stockfish">Stockfish Online API (Рекомендуется)</string>
+    <string name="engine_stockfish_19">Stockfish 19 NNUE • Новейший (Рекомендуется)</string>
+    <string name="engine_stockfish">Stockfish 17.1 Online (Резерв v2)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">Глубина поиска</string>
     <string name="target_elo_title">Сила анализа (Elo)</string>
@@ -95,6 +96,8 @@
     <string name="method_screenshot">Снимок экрана</string>
     <string name="method_simulator">Интерактивная доска</string>
     <string name="compat_info_title">Совместимость системы</string>
+    <string name="compat_engine_version">Версия движка</string>
+    <string name="compat_engine_value">Stockfish 19 (SFNNv16 NNUE)</string>
     <string name="compat_android_version">Версия Android</string>
     <string name="compat_fgs_type">Тип фоновой службы</string>
     <string name="compat_fgs_special_use">specialUse (Android 14+)</string>
@@ -149,4 +152,10 @@
     <string name="screen_class_expanded">Широкий</string>
     <string name="screen_orientation_landscape">Альбомная</string>
     <string name="screen_orientation_portrait">Портретная</string>
+    <string name="compat_auto_grid">Сетка анализатора</string>
+    <string name="compat_auto_grid_value">Авто 8×8 (Доска × Экран)</string>
+    <string name="grid_shape_label">Форма сетки</string>
+    <string name="board_shape_square">Квадратная</string>
+    <string name="board_shape_wide">Широкая</string>
+    <string name="board_shape_tall">Высокая</string>
 </resources>

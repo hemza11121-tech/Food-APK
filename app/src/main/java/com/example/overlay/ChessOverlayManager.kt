@@ -153,6 +153,7 @@ object ChessOverlayManager {
             move = if (arrowVisible) analysis?.bestMove else null,
             bounds = boardBounds,
             whiteAtBottom = whiteAtBottom,
+            arrowVisible = arrowVisible,
             opacity = if (effectiveA11y) currentOpacity else currentOpacity.coerceAtMost(0.80f)
         )
 
@@ -471,6 +472,7 @@ object ChessOverlayManager {
         private var move: UciMove? = null
         private var boardBounds: Rect? = null
         private var whiteAtBottom: Boolean = true
+        private var arrowVisible: Boolean = true
         private var overlayOpacity: Float = 0.85f
 
         private val screenLoc = IntArray(2)
@@ -521,6 +523,12 @@ object ChessOverlayManager {
             pathEffect = DashPathEffect(floatArrayOf(16f, 12f), 0f)
         }
 
+        private val cornerBracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
         private val gridSquareTintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
         }
@@ -530,45 +538,100 @@ object ChessOverlayManager {
             strokeWidth = 1.5f
         }
 
+        private val coordLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.MONOSPACE
+            textAlign = Paint.Align.CENTER
+        }
+
         fun updateState(
             move: UciMove?,
             bounds: Rect?,
             whiteAtBottom: Boolean,
+            arrowVisible: Boolean,
             opacity: Float
         ) {
             this.move = move
             this.boardBounds = bounds?.let { Rect(it) }
             this.whiteAtBottom = whiteAtBottom
+            this.arrowVisible = arrowVisible
             this.overlayOpacity = opacity.coerceIn(0.25f, 1.0f)
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            if (width <= 0 || height <= 0) return
-            val activeMove = move ?: return
-            val rawBounds = boardBounds ?: defaultCenteredBoardBounds()
-            if (rawBounds.width() < 64 || rawBounds.height() < 64) return
+            if (width <= 0 || height <= 0 || !arrowVisible) return
+            val activeMove = move
+            if (activeMove == null && boardBounds == null) return
 
             getLocationOnScreen(screenLoc)
+            val rawBounds = resolveAdaptiveBoardBounds(screenLoc)
+            if (rawBounds.width() < 64 || rawBounds.height() < 64) return
+
             val left = rawBounds.left - screenLoc[0].toFloat()
             val top = rawBounds.top - screenLoc[1].toFloat()
-            val sqW = rawBounds.width() / 8f
-            val sqH = rawBounds.height() / 8f
+            val boardW = rawBounds.width().toFloat()
+            val boardH = rawBounds.height().toFloat()
+            val sqW = boardW / 8f
+            val sqH = boardH / 8f
+            val unitSq = minOf(sqW, sqH)
 
             val alpha255 = (overlayOpacity * 255).toInt().coerceIn(40, 255)
 
-            // Subtle translucent grid over the 8x8 board area so squares align visually without obscuring pieces
-            gridSquareTintPaint.color = Color.argb((alpha255 * 0.12f).toInt(), 14, 17, 22)
-            canvas.drawRect(left, top, left + rawBounds.width(), top + rawBounds.height(), gridSquareTintPaint)
-            gridLinePaint.color = Color.argb((alpha255 * 0.22f).toInt(), 52, 211, 153)
+            // Adaptive translucent 8x8 grid aligned to the exact chessboard shape (square or rectangular)
+            gridSquareTintPaint.color = Color.argb((alpha255 * 0.10f).toInt(), 14, 17, 22)
+            canvas.drawRect(left, top, left + boardW, top + boardH, gridSquareTintPaint)
+            gridLinePaint.strokeWidth = (unitSq * 0.025f).coerceIn(1.2f, 3.0f)
+            gridLinePaint.color = Color.argb((alpha255 * 0.24f).toInt(), 52, 211, 153)
             for (i in 1..7) {
                 val gx = left + i * sqW
                 val gy = top + i * sqH
-                canvas.drawLine(gx, top, gx, top + rawBounds.height(), gridLinePaint)
-                canvas.drawLine(left, gy, left + rawBounds.width(), gy, gridLinePaint)
+                canvas.drawLine(gx, top, gx, top + boardH, gridLinePaint)
+                canvas.drawLine(left, gy, left + boardW, gy, gridLinePaint)
             }
-            canvas.drawRect(left, top, left + rawBounds.width(), top + rawBounds.height(), calibrationFramePaint)
+            calibrationFramePaint.color = Color.argb((alpha255 * 0.45f).toInt(), 16, 185, 129)
+            canvas.drawRect(left, top, left + boardW, top + boardH, calibrationFramePaint)
+
+            // Glowing corner calibration brackets so board bounds lock visually at any screen size
+            val bracketLen = (unitSq * 0.42f).coerceIn(14f, 40f)
+            cornerBracketPaint.strokeWidth = (unitSq * 0.065f).coerceIn(3f, 7f)
+            cornerBracketPaint.color = Color.argb((alpha255 * 0.92f).toInt(), 52, 211, 153)
+            val right = left + boardW
+            val bottom = top + boardH
+            // Top-Left
+            canvas.drawLine(left, top + bracketLen, left, top, cornerBracketPaint)
+            canvas.drawLine(left, top, left + bracketLen, top, cornerBracketPaint)
+            // Top-Right
+            canvas.drawLine(right - bracketLen, top, right, top, cornerBracketPaint)
+            canvas.drawLine(right, top, right, top + bracketLen, cornerBracketPaint)
+            // Bottom-Left
+            canvas.drawLine(left, bottom - bracketLen, left, bottom, cornerBracketPaint)
+            canvas.drawLine(left, bottom, left + bracketLen, bottom, cornerBracketPaint)
+            // Bottom-Right
+            canvas.drawLine(right - bracketLen, bottom, right, bottom, cornerBracketPaint)
+            canvas.drawLine(right, bottom - bracketLen, right, bottom, cornerBracketPaint)
+
+            // Subtle file/rank calibration ticks along bottom & left edges matching board orientation
+            coordLabelPaint.color = Color.argb((alpha255 * 0.68f).toInt(), 243, 244, 246)
+            coordLabelPaint.textSize = (unitSq * 0.20f).coerceIn(10f, 22f)
+            for (i in 0..7) {
+                val fileChar = if (whiteAtBottom) ('a' + i) else ('h' - i)
+                val rankChar = if (whiteAtBottom) ('8' - i) else ('1' + i)
+                canvas.drawText(
+                    fileChar.toString(),
+                    left + (i + 0.84f) * sqW,
+                    bottom - (sqH * 0.08f).coerceAtLeast(4f),
+                    coordLabelPaint
+                )
+                canvas.drawText(
+                    rankChar.toString(),
+                    left + (sqW * 0.14f).coerceAtLeast(8f),
+                    top + (i + 0.28f) * sqH,
+                    coordLabelPaint
+                )
+            }
+
+            if (activeMove == null) return
 
             fun fillSquareRect(file: Int, rank: Int, out: RectF) {
                 val col = if (whiteAtBottom) file else 7 - file
@@ -584,6 +647,7 @@ object ChessOverlayManager {
             val toRect = toRectF
 
             // Medium semi-transparent square fills (~44%-48% of overlayOpacity) keep pieces readable underneath
+            squareBorderPaint.strokeWidth = (unitSq * 0.055f).coerceIn(3f, 6f)
             squareFillPaint.color = Color.argb((alpha255 * 0.44f).toInt(), 245, 158, 11)
             squareBorderPaint.color = Color.argb((alpha255 * 0.85f).toInt(), 245, 158, 11)
             canvas.drawRect(fromRect, squareFillPaint)
@@ -600,15 +664,15 @@ object ChessOverlayManager {
             val endY = toRect.centerY()
 
             val angle = atan2((endY - startY).toDouble(), (endX - startX).toDouble())
-            val headLen = (sqW * 0.42f).coerceIn(22f, 54f)
+            val headLen = (unitSq * 0.42f).coerceIn(20f, 54f)
             val shaftEndX = endX - (headLen * 0.65f * cos(angle)).toFloat()
             val shaftEndY = endY - (headLen * 0.65f * sin(angle)).toFloat()
 
-            glowPaint.strokeWidth = (sqW * 0.24f).coerceIn(14f, 30f)
+            glowPaint.strokeWidth = (unitSq * 0.24f).coerceIn(12f, 30f)
             glowPaint.color = Color.argb((alpha255 * 0.35f).toInt(), 16, 185, 129)
             canvas.drawLine(startX, startY, shaftEndX, shaftEndY, glowPaint)
 
-            shaftPaint.strokeWidth = (sqW * 0.13f).coerceIn(8f, 18f)
+            shaftPaint.strokeWidth = (unitSq * 0.13f).coerceIn(7f, 18f)
             shaftPaint.color = Color.argb(alpha255, 52, 211, 153)
             canvas.drawLine(startX, startY, shaftEndX, shaftEndY, shaftPaint)
 
@@ -630,7 +694,7 @@ object ChessOverlayManager {
             canvas.drawPath(arrowPath, headPaint)
 
             activeMove.promotion?.let { promo ->
-                val radius = (sqW * 0.22f).coerceIn(14f, 26f)
+                val radius = (unitSq * 0.22f).coerceIn(14f, 26f)
                 val bx = toRect.right - radius
                 val by = toRect.top + radius
                 canvas.drawCircle(bx, by, radius, badgeBgPaint)
@@ -644,15 +708,42 @@ object ChessOverlayManager {
             }
         }
 
-        private fun defaultCenteredBoardBounds(): Rect {
-            val w = width.coerceAtLeast(360)
-            val h = height.coerceAtLeast(360)
-            val minDim = minOf(w, h)
-            val ratio = if (w > h) 0.78f else 0.88f
-            val size = (minDim * ratio).toInt()
-            val left = (w - size) / 2
-            val top = (h - size) / 2
-            return Rect(left, top, left + size, top + size)
+        private fun resolveAdaptiveBoardBounds(screenOrigin: IntArray): Rect {
+            val viewW = width.coerceAtLeast(240)
+            val viewH = height.coerceAtLeast(240)
+            val candidate = boardBounds
+            if (candidate != null) {
+                val relLeft = candidate.left - screenOrigin[0]
+                val relTop = candidate.top - screenOrigin[1]
+                val relRight = candidate.right - screenOrigin[0]
+                val relBottom = candidate.bottom - screenOrigin[1]
+                val tol = 32
+                val fitsView = candidate.width() >= 64 &&
+                    candidate.height() >= 64 &&
+                    relLeft >= -tol &&
+                    relTop >= -tol &&
+                    relRight <= viewW + tol &&
+                    relBottom <= viewH + tol
+                if (fitsView) {
+                    return candidate
+                }
+            }
+            val metrics = ScreenMetricsResolver.resolve(context).copy(
+                widthPx = viewW,
+                heightPx = viewH
+            )
+            val aspect = if (candidate != null && candidate.height() > 0) {
+                candidate.width().toFloat() / candidate.height().toFloat()
+            } else {
+                1f
+            }
+            val recommended = metrics.recommendedOverlayBoardBounds(aspect)
+            return Rect(
+                recommended.left + screenOrigin[0],
+                recommended.top + screenOrigin[1],
+                recommended.right + screenOrigin[0],
+                recommended.bottom + screenOrigin[1]
+            )
         }
     }
 }

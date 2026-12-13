@@ -10,7 +10,7 @@
 
     <!-- Hero & Status -->
     <string name="hero_title">智能象棋透视</string>
-    <string name="hero_subtitle">无障碍实时读取 • Stockfish 与 Lichess API</string>
+    <string name="hero_subtitle">无障碍实时读取 • Stockfish 19 NNUE 与 Lichess</string>
     <string name="status_active">后台服务运行中</string>
     <string name="status_paused">服务已暂停</string>
     <string name="status_ready">准备就绪</string>
@@ -74,7 +74,8 @@
     <string name="language_section_title">应用语言</string>
     <string name="language_section_subtitle">一键切换界面与悬浮层的显示语言</string>
     <string name="engine_provider_title">象棋引擎来源 (API)</string>
-    <string name="engine_stockfish">Stockfish Online API（推荐）</string>
+    <string name="engine_stockfish_19">Stockfish 19 NNUE • 最新版（推荐）</string>
+    <string name="engine_stockfish">Stockfish 17.1 Online（备用 v2）</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">搜索深度 (Depth)</string>
     <string name="target_elo_title">目标棋力 (Elo)</string>
@@ -95,6 +96,8 @@
     <string name="method_screenshot">屏幕截图分析</string>
     <string name="method_simulator">交互式棋盘</string>
     <string name="compat_info_title">系统兼容性</string>
+    <string name="compat_engine_version">国际象棋引擎版本</string>
+    <string name="compat_engine_value">Stockfish 19 (SFNNv16 NNUE)</string>
     <string name="compat_android_version">Android 版本</string>
     <string name="compat_fgs_type">后台服务类型</string>
     <string name="compat_fgs_special_use">specialUse（兼容 Android 14+）</string>
@@ -149,4 +152,10 @@
     <string name="screen_class_expanded">展开大屏</string>
     <string name="screen_orientation_landscape">横屏</string>
     <string name="screen_orientation_portrait">竖屏</string>
+    <string name="compat_auto_grid">分析器网格</string>
+    <string name="compat_auto_grid_value">自动 8×8（棋盘形状 × 屏幕）</string>
+    <string name="grid_shape_label">网格形状</string>
+    <string name="board_shape_square">正方形</string>
+    <string name="board_shape_wide">宽矩形</string>
+    <string name="board_shape_tall">长矩形</string>
 </resources>

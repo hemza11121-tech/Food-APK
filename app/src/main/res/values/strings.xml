@@ -10,7 +10,7 @@
 
     <!-- Hero & Status -->
     <string name="hero_title">Smart Chess Vision</string>
-    <string name="hero_subtitle">Continuous Accessibility Reading • Stockfish &amp; Lichess API</string>
+    <string name="hero_subtitle">Continuous Accessibility Reading • Stockfish 19 NNUE &amp; Lichess</string>
     <string name="status_active">Service active in background</string>
     <string name="status_paused">Service paused</string>
     <string name="status_ready">Ready to start</string>
@@ -74,7 +74,8 @@
     <string name="language_section_title">App Language</string>
     <string name="language_section_subtitle">Switch the entire interface and overlay language instantly</string>
     <string name="engine_provider_title">Chess Engine Provider (API)</string>
-    <string name="engine_stockfish">Stockfish Online API (Recommended)</string>
+    <string name="engine_stockfish_19">Stockfish 19 NNUE • Latest (Recommended)</string>
+    <string name="engine_stockfish">Stockfish 17.1 Online (v2 Backup)</string>
     <string name="engine_lichess">Lichess Cloud Eval API</string>
     <string name="search_depth_title">Search Depth</string>
     <string name="target_elo_title">Target Strength (Elo)</string>
@@ -95,6 +96,8 @@
     <string name="method_screenshot">Screen Capture</string>
     <string name="method_simulator">Interactive Board Lab</string>
     <string name="compat_info_title">System Compatibility</string>
+    <string name="compat_engine_version">Chess Engine Release</string>
+    <string name="compat_engine_value">Stockfish 19 (SFNNv16 NNUE)</string>
     <string name="compat_android_version">Android Version</string>
     <string name="compat_fgs_type">Background Service Type</string>
     <string name="compat_fgs_special_use">specialUse (Android 14+ Compliant)</string>
@@ -149,4 +152,10 @@
     <string name="screen_class_expanded">Expanded</string>
     <string name="screen_orientation_landscape">Landscape</string>
     <string name="screen_orientation_portrait">Portrait</string>
+    <string name="compat_auto_grid">Analyzer Grid</string>
+    <string name="compat_auto_grid_value">Auto 8×8 (Board Shape × Screen)</string>
+    <string name="grid_shape_label">Grid Shape</string>
+    <string name="board_shape_square">Square</string>
+    <string name="board_shape_wide">Wide Rect</string>
+    <string name="board_shape_tall">Tall Rect</string>
 </resources>

@@ -76,9 +76,14 @@ class ChessEngineRepository {
         val startNs = System.nanoTime()
         try {
             val rawResult = when (provider) {
-                EngineProvider.STOCKFISH_ONLINE -> queryStockfishFastWithHedgedFallback(
+                EngineProvider.STOCKFISH_19 -> queryStockfish19FastWithHedgedFallback(
                     fen = fen,
                     depth = effectiveDepth,
+                    targetElo = clampedElo
+                )
+                EngineProvider.STOCKFISH_ONLINE -> queryStockfishFastWithHedgedFallback(
+                    fen = fen,
+                    depth = effectiveDepth.coerceIn(1, 15),
                     targetElo = clampedElo
                 )
                 EngineProvider.LICHESS_CLOUD -> {
@@ -86,7 +91,12 @@ class ChessEngineRepository {
                     if (lichessResult.isSuccess) {
                         lichessResult
                     } else {
-                        queryStockfishWithRetry(fen, effectiveDepth)
+                        val sf19 = queryStockfish19WithRetry(fen, effectiveDepth, clampedElo)
+                        if (sf19.isSuccess) {
+                            sf19
+                        } else {
+                            queryStockfishWithRetry(fen, effectiveDepth.coerceIn(1, 15))
+                        }
                     }
                 }
             }
@@ -108,8 +118,41 @@ class ChessEngineRepository {
     }
 
     /**
-     * Queries Stockfish Online immediately; if Stockfish takes >650ms or fails, races Lichess Cloud
-     * concurrently so the fastest valid engine response is returned with minimal tail latency.
+     * Queries Stockfish 19 NNUE (chess-api.com/v1) immediately; if it takes >650ms or fails,
+     * races Stockfish 17.1 & Lichess Cloud concurrently so the fastest valid response wins.
+     */
+    private suspend fun queryStockfish19FastWithHedgedFallback(
+        fen: String,
+        depth: Int,
+        targetElo: Int
+    ): Result<EngineAnalysis> = coroutineScope {
+        val sf19Job: Deferred<Result<EngineAnalysis>> = async {
+            queryStockfish19WithRetry(fen, depth, targetElo)
+        }
+        val hedgeJob: Deferred<Result<EngineAnalysis>> = async {
+            delay(HEDGED_FALLBACK_DELAY_MS)
+            val lichessRes = queryLichess(fen, targetElo)
+            if (lichessRes.isSuccess) lichessRes else queryStockfishWithRetry(fen, depth.coerceIn(1, 15))
+        }
+
+        val firstOutcome = select<Pair<Boolean, Result<EngineAnalysis>>> {
+            sf19Job.onAwait { res -> true to res }
+            hedgeJob.onAwait { res -> false to res }
+        }
+
+        val (fromSf19, firstResult) = firstOutcome
+        if (firstResult.isSuccess) {
+            if (fromSf19) hedgeJob.cancel() else sf19Job.cancel()
+            return@coroutineScope firstResult
+        }
+
+        val secondResult = if (fromSf19) hedgeJob.await() else sf19Job.await()
+        if (secondResult.isSuccess) secondResult else firstResult
+    }
+
+    /**
+     * Queries Stockfish 17.1 (stockfish.online v2) immediately; if it takes >650ms or fails,
+     * races Stockfish 19 / Lichess Cloud concurrently for low tail latency.
      */
     private suspend fun queryStockfishFastWithHedgedFallback(
         fen: String,
@@ -117,11 +160,12 @@ class ChessEngineRepository {
         targetElo: Int
     ): Result<EngineAnalysis> = coroutineScope {
         val stockfishJob: Deferred<Result<EngineAnalysis>> = async {
-            queryStockfishWithRetry(fen, depth)
+            queryStockfishWithRetry(fen, depth.coerceIn(1, 15))
         }
         val hedgeJob: Deferred<Result<EngineAnalysis>> = async {
             delay(HEDGED_FALLBACK_DELAY_MS)
-            queryLichess(fen, targetElo)
+            val sf19Res = queryStockfish19WithRetry(fen, depth, targetElo)
+            if (sf19Res.isSuccess) sf19Res else queryLichess(fen, targetElo)
         }
 
         val firstOutcome = select<Pair<Boolean, Result<EngineAnalysis>>> {
@@ -140,8 +184,12 @@ class ChessEngineRepository {
         if (secondResult.isSuccess) secondResult else firstResult
     }
 
-    private suspend fun queryStockfishWithRetry(fen: String, depth: Int): Result<EngineAnalysis> {
-        val first = queryStockfishOnce(fen, depth)
+    private suspend fun queryStockfish19WithRetry(
+        fen: String,
+        depth: Int,
+        targetElo: Int
+    ): Result<EngineAnalysis> {
+        val first = queryStockfish19Once(fen, depth, targetElo)
         if (first.isSuccess) return first
 
         val err = first.exceptionOrNull()
@@ -149,7 +197,83 @@ class ChessEngineRepository {
         if (!retryable) return first
 
         delay(RETRY_BACKOFF_MS)
-        return queryStockfishOnce(fen, depth)
+        return queryStockfish19Once(fen, depth, targetElo)
+    }
+
+    private suspend fun queryStockfish19Once(
+        fen: String,
+        depth: Int,
+        targetElo: Int
+    ): Result<EngineAnalysis> = runCatching {
+        val clampedDepth = depth.coerceIn(1, UserSettings.MAX_SEARCH_DEPTH)
+        val requestedVariants = if (targetElo >= 2400) 1 else 3
+        val thinkingMs = when {
+            clampedDepth >= 14 -> 100
+            clampedDepth >= 8 -> 75
+            else -> 50
+        }
+        val httpResponse = SharedEngineTransport.stockfish19Api.analyzePosition(
+            Stockfish19Request(
+                fen = fen,
+                depth = clampedDepth,
+                variants = requestedVariants,
+                maxThinkingTime = thinkingMs
+            )
+        )
+        if (!httpResponse.isSuccessful) {
+            throw IOException("Stockfish 19 HTTP ${httpResponse.code()}")
+        }
+        val rawBody = httpResponse.body()?.use { it.string() }.orEmpty()
+        val parsed = Stockfish19Parser.parseResponse(rawBody)
+        if (parsed.variants.isEmpty()) {
+            val detail = parsed.errorMessage
+            if (!detail.isNullOrBlank()) {
+                throw EngineApiException(UiText.Dynamic(detail))
+            }
+            throw EngineApiException(UiText.Resource(R.string.err_stockfish_failed))
+        }
+
+        val selected = selectStockfish19VariantForElo(parsed.variants, targetElo, fen)
+        val moveToken = extractBestMoveToken(selected.move)
+            ?: throw EngineApiException(UiText.Resource(R.string.err_engine_no_move))
+        val parsedMove = UciMove.parse(moveToken)
+            ?: throw EngineApiException(UiText.Resource(R.string.err_invalid_move_format, moveToken))
+
+        val evalText = when {
+            selected.mate != null -> {
+                val prefix = if (selected.mate > 0) "+" else "-"
+                "${prefix}M${abs(selected.mate)}"
+            }
+            selected.evaluation != null -> {
+                val sign = if (selected.evaluation >= 0) "+" else ""
+                String.format(Locale.US, "%s%.2f", sign, selected.evaluation)
+            }
+            else -> "0.00"
+        }
+
+        EngineAnalysis(
+            bestMove = parsedMove,
+            evaluationText = evalText,
+            mateIn = selected.mate,
+            continuation = selected.continuation,
+            provider = EngineProvider.STOCKFISH_19,
+            depth = selected.depth,
+            fen = fen,
+            winChance = selected.winChance
+        )
+    }
+
+    private suspend fun queryStockfishWithRetry(fen: String, depth: Int): Result<EngineAnalysis> {
+        val clampedDepth = depth.coerceIn(1, 15)
+        val first = queryStockfishOnce(fen, clampedDepth)
+        if (first.isSuccess) return first
+
+        val err = first.exceptionOrNull()
+        val retryable = err is IOException || (err?.message?.contains("HTTP 5") == true)
+        if (!retryable) return first
+
+        delay(RETRY_BACKOFF_MS)
+        return queryStockfishOnce(fen, clampedDepth)
     }
 
     private suspend fun queryStockfishOnce(fen: String, depth: Int): Result<EngineAnalysis> = runCatching {
@@ -261,7 +385,7 @@ class ChessEngineRepository {
         private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
             .dispatcher(dispatcher)
             .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-            .connectionPool(ConnectionPool(8, 90, TimeUnit.SECONDS))
+            .connectionPool(ConnectionPool(10, 90, TimeUnit.SECONDS))
             .retryOnConnectionFailure(true)
             .connectTimeout(3, TimeUnit.SECONDS)
             .readTimeout(5, TimeUnit.SECONDS)
@@ -285,6 +409,13 @@ class ChessEngineRepository {
                 }
             )
             .build()
+
+        val stockfish19Api: Stockfish19Api = Retrofit.Builder()
+            .baseUrl("https://chess-api.com/")
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+            .create(Stockfish19Api::class.java)
 
         val stockfishApi: StockfishOnlineApi = Retrofit.Builder()
             .baseUrl("https://stockfish.online/")
@@ -323,6 +454,7 @@ class ChessEngineRepository {
         fun warmUp() {
             if (!warmedUp.compareAndSet(false, true)) return
             warmupScope.launch {
+                launch { runCatching { stockfish19Api.ping() } }
                 launch { runCatching { stockfishApi.ping() } }
                 launch { runCatching { lichessApi.ping() } }
             }
@@ -334,15 +466,55 @@ class ChessEngineRepository {
         private const val RETRY_BACKOFF_MS = 140L
 
         fun calibrateDepthForElo(targetElo: Int, requestedDepth: Int): Int {
-            val clampedDepth = requestedDepth.coerceIn(1, 15)
+            val clampedDepth = requestedDepth.coerceIn(1, UserSettings.MAX_SEARCH_DEPTH)
             return when {
                 targetElo >= 2500 -> clampedDepth
-                targetElo >= 2100 -> minOf(clampedDepth, 10).coerceIn(6, 10)
+                targetElo >= 2100 -> minOf(clampedDepth, 11).coerceIn(6, 11)
                 targetElo >= 1700 -> minOf(clampedDepth, 7).coerceIn(4, 7)
                 targetElo >= 1350 -> minOf(clampedDepth, 5).coerceIn(3, 5)
                 targetElo >= 1000 -> minOf(clampedDepth, 3).coerceIn(2, 3)
                 targetElo >= 750 -> 2
                 else -> 1
+            }
+        }
+
+        internal fun selectStockfish19VariantForElo(
+            variants: List<Stockfish19Variant>,
+            targetElo: Int,
+            fen: String
+        ): Stockfish19Variant {
+            val top = variants.first()
+            if (variants.size == 1 || targetElo >= 2400) return top
+
+            val topMate = top.mate
+            if (topMate != null && abs(topMate) <= 2) return top
+
+            val topCp = ((top.evaluation ?: return top) * 100.0).toInt()
+            val maxCpDrop = when {
+                targetElo >= 2000 -> 25
+                targetElo >= 1700 -> 45
+                targetElo >= 1350 -> 75
+                targetElo >= 900 -> 130
+                else -> 220
+            }
+
+            val candidates = variants.filter { v ->
+                v.mate == null && v.evaluation != null && abs(topCp - (v.evaluation * 100.0).toInt()) <= maxCpDrop
+            }
+            if (candidates.size <= 1) return top
+
+            val bucket = abs(fen.hashCode()) % 100
+            val playBestPercent = when {
+                targetElo >= 2000 -> 82
+                targetElo >= 1700 -> 70
+                targetElo >= 1350 -> 58
+                targetElo >= 900 -> 40
+                else -> 28
+            }
+            return if (bucket < playBestPercent) {
+                top
+            } else {
+                candidates[1 + (bucket % (candidates.size - 1))]
             }
         }
 

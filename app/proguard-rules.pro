@@ -11,6 +11,7 @@
 -keep public class com.example.service.ChessAccessibilityService
 
 # Keep Retrofit service interfaces and Moshi DTO models
+-keep interface com.example.network.Stockfish19Api { *; }
 -keep interface com.example.network.StockfishOnlineApi { *; }
 -keep interface com.example.network.LichessCloudApi { *; }
 -keep class com.example.network.** { *; }

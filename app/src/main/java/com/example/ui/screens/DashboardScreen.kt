@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.chess.AppLanguage
 import com.example.chess.BoardDetectionResult
+import com.example.chess.BoardShapeType
 import com.example.chess.DetectionMethod
 import com.example.chess.EngineAnalysis
 import com.example.chess.MoveHistoryEntry
@@ -144,9 +145,9 @@ fun DashboardScreen(
         val isNarrow = maxWidth < 360.dp
         val sidePad = if (isNarrow) 12.dp else 16.dp
         val boardMaxDp = if (isWide) {
-            minOf((maxWidth * 0.44f), (maxHeight * 0.72f).coerceAtLeast(220.dp))
+            minOf((maxWidth * 0.44f), (maxHeight * 0.72f).coerceAtLeast(160.dp))
         } else {
-            minOf(maxWidth - (sidePad * 2) - 32.dp, (maxHeight * 0.56f).coerceAtLeast(220.dp))
+            minOf(maxWidth - (sidePad * 2) - 32.dp, (maxHeight * 0.56f).coerceAtLeast(160.dp))
         }
 
         Column(
@@ -987,6 +988,19 @@ private fun LiveAnalysisCard(
                 color = TextSecondary
             )
 
+            lastDetection?.gridGeometry?.let { grid ->
+                val shapeLabel = when (grid.shapeType) {
+                    BoardShapeType.SQUARE -> stringResource(R.string.board_shape_square)
+                    BoardShapeType.RECTANGULAR_WIDE -> stringResource(R.string.board_shape_wide)
+                    BoardShapeType.RECTANGULAR_TALL -> stringResource(R.string.board_shape_tall)
+                }
+                Text(
+                    text = "${stringResource(R.string.grid_shape_label)}: $shapeLabel (${grid.bounds.width()}×${grid.bounds.height()} px)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = EmeraldBright
+                )
+            }
+
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
                     text = activeFen,
@@ -1002,6 +1016,7 @@ private fun LiveAnalysisCard(
                 )
             }
 
+            val detectedAspectRatio = lastDetection?.gridGeometry?.aspectRatio?.coerceIn(0.70f, 1.45f) ?: 1f
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
@@ -1011,6 +1026,7 @@ private fun LiveAnalysisCard(
                     whiteAtBottom = activeWhiteAtBottom,
                     selectedSquare = null,
                     bestMove = lastAnalysis?.bestMove,
+                    boardAspectRatio = detectedAspectRatio,
                     animatedMove = activeAnimMove,
                     lastMoveSquares = activeLastMove,
                     interactive = false,

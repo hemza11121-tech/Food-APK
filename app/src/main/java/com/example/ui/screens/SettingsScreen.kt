@@ -229,6 +229,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = when (provider) {
+                                    EngineProvider.STOCKFISH_19 -> stringResource(R.string.engine_stockfish_19)
                                     EngineProvider.STOCKFISH_ONLINE -> stringResource(R.string.engine_stockfish)
                                     EngineProvider.LICHESS_CLOUD -> stringResource(R.string.engine_lichess)
                                 },
@@ -310,10 +311,11 @@ fun SettingsScreen(
                         color = EmeraldBright
                     )
                     Slider(
-                        value = settings.searchDepth.toFloat().coerceIn(2f, 15f),
+                        value = settings.searchDepth.toFloat()
+                            .coerceIn(2f, UserSettings.MAX_SEARCH_DEPTH.toFloat()),
                         onValueChange = { onDepthChange(it.roundToInt()) },
-                        valueRange = 2f..15f,
-                        steps = 12,
+                        valueRange = 2f..UserSettings.MAX_SEARCH_DEPTH.toFloat(),
+                        steps = UserSettings.MAX_SEARCH_DEPTH - 3,
                         modifier = Modifier.testTag("slider_depth")
                     )
                         }
@@ -488,6 +490,14 @@ fun SettingsScreen(
                                 text = stringResource(R.string.compat_info_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = GoldAccent
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_engine_version),
+                                stringResource(R.string.compat_engine_value)
+                            )
+                            CompatRow(
+                                stringResource(R.string.compat_auto_grid),
+                                stringResource(R.string.compat_auto_grid_value)
                             )
                             CompatRow(
                                 stringResource(R.string.compat_screen_dimensions),

@@ -211,7 +211,8 @@ enum class DetectionMethod(@StringRes val labelRes: Int) {
 }
 
 enum class EngineProvider(val displayName: String) {
-    STOCKFISH_ONLINE("Stockfish Online API"),
+    STOCKFISH_19("Stockfish 19 NNUE"),
+    STOCKFISH_ONLINE("Stockfish 17.1 Online"),
     LICHESS_CLOUD("Lichess Cloud Eval")
 }
 
@@ -219,6 +220,53 @@ enum class SidePreference(@StringRes val labelRes: Int) {
     AUTO(R.string.side_auto),
     WHITE(R.string.side_white),
     BLACK(R.string.side_black)
+}
+
+enum class BoardShapeType {
+    SQUARE,
+    RECTANGULAR_WIDE,
+    RECTANGULAR_TALL
+}
+
+data class BoardGridGeometry(
+    val bounds: Rect,
+    val squareWidthPx: Float = bounds.width() / 8f,
+    val squareHeightPx: Float = bounds.height() / 8f
+) {
+    val aspectRatio: Float
+        get() = bounds.width().toFloat() / bounds.height().coerceAtLeast(1).toFloat()
+
+    val shapeType: BoardShapeType
+        get() = when {
+            aspectRatio > 1.06f -> BoardShapeType.RECTANGULAR_WIDE
+            aspectRatio < 0.94f -> BoardShapeType.RECTANGULAR_TALL
+            else -> BoardShapeType.SQUARE
+        }
+
+    fun scaled(scaleX: Float, scaleY: Float): BoardGridGeometry {
+        val scaledBounds = Rect(
+            (bounds.left / scaleX).toInt(),
+            (bounds.top / scaleY).toInt(),
+            (bounds.right / scaleX).toInt(),
+            (bounds.bottom / scaleY).toInt()
+        )
+        return BoardGridGeometry(
+            bounds = scaledBounds,
+            squareWidthPx = scaledBounds.width() / 8f,
+            squareHeightPx = scaledBounds.height() / 8f
+        )
+    }
+
+    fun fitsWithinDisplay(displayWidth: Int, displayHeight: Int): Boolean {
+        if (displayWidth <= 0 || displayHeight <= 0) return true
+        val tol = 28
+        return bounds.width() >= 64 &&
+            bounds.height() >= 64 &&
+            bounds.left >= -tol &&
+            bounds.top >= -tol &&
+            bounds.right <= displayWidth + tol &&
+            bounds.bottom <= displayHeight + tol
+    }
 }
 
 data class BoardDetectionResult(
@@ -230,7 +278,8 @@ data class BoardDetectionResult(
     val detectionMethod: DetectionMethod,
     val fen: String,
     val pieceCount: Int,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val gridGeometry: BoardGridGeometry? = boardBounds?.let { BoardGridGeometry(it) }
 )
 
 data class EngineAnalysis(
@@ -242,5 +291,6 @@ data class EngineAnalysis(
     val depth: Int,
     val fen: String,
     val latencyMs: Long = 0L,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val winChance: Double? = null
 )

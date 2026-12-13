@@ -136,6 +136,137 @@ class ExampleRobolectricTest {
         assertTrue("Compact left rect=$cRect", abs(cRect!!.left - 20) <= 24)
         assertTrue("Compact top rect=$cRect", abs(cRect.top - 160) <= 32)
         assertTrue("Compact size rect=$cRect", abs(cRect.width() - 320) <= 32)
+
+        // 4. Rectangular Wide board (640x480) on Landscape Tablet (1440x900)
+        val rectWideBmp = Bitmap.createBitmap(1440, 900, Bitmap.Config.ARGB_8888)
+        run {
+            val bgColor = Color.rgb(18, 22, 28)
+            val lightColor = Color.rgb(232, 220, 194)
+            val darkColor = Color.rgb(74, 118, 168) // Low-luminance-delta blue board theme
+            val pixels = IntArray(1440 * 900) { bgColor }
+            val bLeft = 80
+            val bTop = 180
+            val bW = 640
+            val bH = 480
+            val sqW = bW / 8f
+            val sqH = bH / 8f
+            for (y in bTop until (bTop + bH)) {
+                val r = ((y - bTop) / sqH).toInt().coerceIn(0, 7)
+                val rowOffset = y * 1440
+                for (x in bLeft until (bLeft + bW)) {
+                    val c = ((x - bLeft) / sqW).toInt().coerceIn(0, 7)
+                    pixels[rowOffset + x] = if ((r + c) % 2 == 0) lightColor else darkColor
+                }
+            }
+            // Place 4 white pieces on bottom ranks and 4 black pieces on top ranks
+            fun drawBlockPiece(rankDisplayRow: Int, fileCol: Int, pieceColor: Int) {
+                val cx = (bLeft + (fileCol + 0.5f) * sqW).toInt()
+                val cy = (bTop + (rankDisplayRow + 0.5f) * sqH).toInt()
+                val rw = (sqW * 0.24f).toInt().coerceAtLeast(4)
+                val rh = (sqH * 0.28f).toInt().coerceAtLeast(4)
+                for (py in (cy - rh)..(cy + rh)) {
+                    for (px in (cx - rw)..(cx + rw)) {
+                        pixels[py * 1440 + px] = pieceColor
+                    }
+                }
+            }
+            val whitePiece = Color.rgb(252, 252, 252)
+            val blackPiece = Color.rgb(20, 20, 24)
+            drawBlockPiece(0, 0, blackPiece)
+            drawBlockPiece(0, 4, blackPiece)
+            drawBlockPiece(1, 3, blackPiece)
+            drawBlockPiece(6, 4, whitePiece)
+            drawBlockPiece(7, 4, whitePiece)
+            drawBlockPiece(7, 0, whitePiece)
+            rectWideBmp.setPixels(pixels, 0, 1440, 0, 0, 1440, 900)
+        }
+        val detectedWideBounds = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(rectWideBmp)
+        assertNotNull("Rectangular wide board bounds should be detected", detectedWideBounds)
+        val wideDetection = ScreenCaptureBoardAnalyzer.analyzeScreenshotIfBoardDetected(
+            bitmap = rectWideBmp,
+            sourcePackage = "com.chess.rect",
+            activeColorHint = PieceColor.WHITE
+        )
+        rectWideBmp.recycle()
+        assertNotNull("Rectangular wide board should be detected (bounds=$detectedWideBounds)", wideDetection)
+        val wideBounds = wideDetection!!.boardBounds!!
+        assertTrue("Expected wide rect width ~640, got $wideBounds", abs(wideBounds.width() - 640) <= 44)
+        assertTrue("Expected wide rect height ~480, got $wideBounds", abs(wideBounds.height() - 480) <= 44)
+        assertEquals(com.example.chess.BoardShapeType.RECTANGULAR_WIDE, wideDetection.gridGeometry?.shapeType)
+        assertTrue(wideDetection.whiteAtBottom)
+        assertTrue(wideDetection.pieceCount >= 5)
+
+        // 5. Rectangular Tall board (360x480) on Portrait Tall screen (720x1440)
+        val rectTallBmp = Bitmap.createBitmap(720, 1440, Bitmap.Config.ARGB_8888)
+        run {
+            val bgColor = Color.rgb(16, 18, 22)
+            val lightColor = Color.rgb(236, 224, 200)
+            val darkColor = Color.rgb(92, 134, 96)
+            val pixels = IntArray(720 * 1440) { bgColor }
+            val bLeft = 180
+            val bTop = 420
+            val bW = 360
+            val bH = 480
+            val sqW = bW / 8f
+            val sqH = bH / 8f
+            for (y in bTop until (bTop + bH)) {
+                val r = ((y - bTop) / sqH).toInt().coerceIn(0, 7)
+                val rowOffset = y * 720
+                for (x in bLeft until (bLeft + bW)) {
+                    val c = ((x - bLeft) / sqW).toInt().coerceIn(0, 7)
+                    pixels[rowOffset + x] = if ((r + c) % 2 == 0) lightColor else darkColor
+                }
+            }
+            rectTallBmp.setPixels(pixels, 0, 720, 0, 0, 720, 1440)
+        }
+        val tallBounds = ScreenCaptureBoardAnalyzer.detectBoardBoundsFromBitmap(rectTallBmp)
+        rectTallBmp.recycle()
+        assertNotNull("Rectangular tall board bounds should be detected", tallBounds)
+        assertTrue("Expected tall rect width ~360, got $tallBounds", abs(tallBounds!!.width() - 360) <= 40)
+        assertTrue("Expected tall rect height ~480, got $tallBounds", abs(tallBounds.height() - 480) <= 40)
+        assertEquals(
+            com.example.chess.BoardShapeType.RECTANGULAR_TALL,
+            com.example.chess.BoardGridGeometry(tallBounds).shapeType
+        )
+    }
+
+    @Test
+    fun `screen metrics recommended overlay grid bounds adapt across portrait, foldable, and tablet screens`() {
+        val portraitTall = com.example.vision.ScreenMetricsInfo(
+            widthPx = 1080,
+            heightPx = 2400,
+            density = 2.75f,
+            widthDp = 392,
+            heightDp = 872,
+            layoutClass = com.example.vision.ScreenLayoutClass.COMPACT
+        )
+        val pBounds = portraitTall.recommendedOverlayBoardBounds(1f)
+        assertEquals(pBounds.width(), pBounds.height())
+        assertTrue(pBounds.right <= 1080 && pBounds.bottom <= 2400)
+
+        val foldable = com.example.vision.ScreenMetricsInfo(
+            widthPx = 1800,
+            heightPx = 1850,
+            density = 2.5f,
+            widthDp = 720,
+            heightDp = 740,
+            layoutClass = com.example.vision.ScreenLayoutClass.MEDIUM
+        )
+        val fBounds = foldable.recommendedOverlayBoardBounds(1f)
+        assertTrue(fBounds.width() in 800..1500)
+        assertTrue(fBounds.right <= 1800 && fBounds.bottom <= 1850)
+
+        val tabletLandscape = com.example.vision.ScreenMetricsInfo(
+            widthPx = 2560,
+            heightPx = 1600,
+            density = 2.0f,
+            widthDp = 1280,
+            heightDp = 800,
+            layoutClass = com.example.vision.ScreenLayoutClass.EXPANDED
+        )
+        val tWideRect = tabletLandscape.recommendedOverlayBoardBounds(1.30f)
+        assertTrue(tWideRect.width() > tWideRect.height())
+        assertTrue(tWideRect.right <= 2560 && tWideRect.bottom <= 1600)
     }
 
     @Test

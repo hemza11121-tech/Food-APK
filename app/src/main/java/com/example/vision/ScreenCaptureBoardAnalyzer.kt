@@ -95,27 +95,41 @@ object ScreenCaptureBoardAnalyzer {
         val regularity: Float
     )
 
+    private data class ClusteredSpan(
+        val start: Int,
+        val size: Int,
+        val step: Float,
+        val minAxisPos: Int,
+        val maxAxisPos: Int,
+        val medianAxisPos: Int
+    )
+
     fun detectBoardBoundsFromBitmap(bitmap: Bitmap): Rect? {
         if (bitmap.isRecycled) return null
         val width = bitmap.width
         val height = bitmap.height
-        if (width < 180 || height < 180) return null
+        if (width < 160 || height < 160) return null
 
         val minDim = minOf(width, height)
-        val minBoardSize = (minDim * 0.34f).toInt().coerceAtLeast(144)
-        val maxBoardSize = (minDim * 0.99f).toInt().coerceAtLeast(minBoardSize + 16)
-        val minStep = (minBoardSize / 8f).coerceAtLeast(16f)
-        val maxStep = (maxBoardSize / 8f).coerceAtLeast(minStep + 4f)
+        val minBoardW = (minDim * 0.24f).toInt().coerceAtLeast(112)
+        val minBoardH = (minDim * 0.24f).toInt().coerceAtLeast(112)
+        val maxBoardW = (width * 0.99f).toInt().coerceAtLeast(minBoardW + 16)
+        val maxBoardH = (height * 0.99f).toInt().coerceAtLeast(minBoardH + 16)
+        val minStepX = (minBoardW / 8f).coerceAtLeast(14f)
+        val maxStepX = (maxBoardW / 8f).coerceAtLeast(minStepX + 4f)
+        val minStepY = (minBoardH / 8f).coerceAtLeast(14f)
+        val maxStepY = (maxBoardH / 8f).coerceAtLeast(minStepY + 4f)
 
-        val scanLeft = (width * 0.01f).toInt().coerceIn(0, width - 2)
-        val scanRight = (width * 0.99f).toInt().coerceIn(scanLeft + 1, width)
-        val scanTop = (height * 0.02f).toInt().coerceIn(0, height - 2)
-        val scanBottom = (height * 0.98f).toInt().coerceIn(scanTop + 1, height)
+        val scanLeft = (width * 0.005f).toInt().coerceIn(0, width - 2)
+        val scanRight = (width * 0.995f).toInt().coerceIn(scanLeft + 1, width)
+        val scanTop = (height * 0.005f).toInt().coerceIn(0, height - 2)
+        val scanBottom = (height * 0.995f).toInt().coerceIn(scanTop + 1, height)
 
         val rowSpan = (scanRight - scanLeft).coerceAtLeast(1)
+        val colSpan = (scanBottom - scanTop).coerceAtLeast(1)
         val rowPixels = IntArray(rowSpan)
-        val stepY = (height / 140).coerceIn(3, 14)
-        val stepX = (width / 280).coerceIn(2, 5)
+        val stepY = (height / 160).coerceIn(2, 12)
+        val stepX = (width / 300).coerceIn(2, 5)
 
         val rowCandidates = mutableListOf<EdgeSpanCandidate>()
         var fallbackBestRow = -1
@@ -125,8 +139,8 @@ object ScreenCaptureBoardAnalyzer {
 
         for (y in scanTop until scanBottom step stepY) {
             bitmap.getPixels(rowPixels, 0, rowSpan, scanLeft, y, rowSpan, 1)
-            val edges = collectLuminanceEdges(rowPixels, rowSpan, stepX, scanLeft, minStep)
-            val span = findBestGridSpan(edges, minStep, maxStep, minBoardSize, maxBoardSize, width)
+            val edges = collectColorContrastEdges(rowPixels, rowSpan, stepX, scanLeft, minStepX)
+            val span = findBestGridSpan(edges, minStepX, maxStepX, minBoardW, maxBoardW, width)
             if (span != null) {
                 rowCandidates.add(
                     EdgeSpanCandidate(
@@ -148,22 +162,21 @@ object ScreenCaptureBoardAnalyzer {
         }
 
         if (rowCandidates.isNotEmpty()) {
-            val bestCluster = clusterHorizontalCandidates(rowCandidates)
+            val bestCluster = clusterSpanCandidates(rowCandidates)
             if (bestCluster != null) {
-                val estLeft = bestCluster.start.coerceIn(0, (width - minBoardSize).coerceAtLeast(0))
-                val estWidth = bestCluster.size.coerceIn(minBoardSize, minOf(maxBoardSize, width - estLeft))
+                val estLeft = bestCluster.start.coerceIn(0, (width - minBoardW).coerceAtLeast(0))
+                val estWidth = bestCluster.size.coerceIn(minBoardW, minOf(maxBoardW, width - estLeft))
 
-                // Scan vertical columns inside the detected horizontal board span to pinpoint top & height
-                val verticalOffsets = floatArrayOf(0.18f, 0.34f, 0.50f, 0.66f, 0.82f)
-                val colSpan = (scanBottom - scanTop).coerceAtLeast(1)
+                // Scan 9 vertical columns inside the detected horizontal span to measure true board height & top
+                val verticalOffsets = floatArrayOf(0.10f, 0.20f, 0.30f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f)
                 val colPixels = IntArray(colSpan)
                 val colCandidates = mutableListOf<EdgeSpanCandidate>()
 
                 for (frac in verticalOffsets) {
                     val sampleX = (estLeft + estWidth * frac).toInt().coerceIn(0, width - 1)
                     bitmap.getPixels(colPixels, 0, 1, sampleX, scanTop, 1, colSpan)
-                    val vEdges = collectLuminanceEdges(colPixels, colSpan, stepY.coerceIn(2, 5), scanTop, minStep)
-                    val vSpan = findBestGridSpan(vEdges, minStep, maxStep, minBoardSize, maxBoardSize, height)
+                    val vEdges = collectColorContrastEdges(colPixels, colSpan, stepY.coerceIn(2, 5), scanTop, minStepY)
+                    val vSpan = findBestGridSpan(vEdges, minStepY, maxStepY, minBoardH, maxBoardH, height)
                     if (vSpan != null) {
                         colCandidates.add(
                             EdgeSpanCandidate(
@@ -177,36 +190,91 @@ object ScreenCaptureBoardAnalyzer {
                     }
                 }
 
-                val matchedVertical = colCandidates.filter {
-                    abs(it.size - estWidth) <= estWidth * 0.18f
+                val bandMargin = (minStepY * 2.5f).toInt().coerceAtLeast(24)
+                val matchedVertical = colCandidates.filter { cand ->
+                    val ratio = estWidth.toFloat() / cand.size.coerceAtLeast(1).toFloat()
+                    val overlapsBand = cand.start <= bestCluster.maxAxisPos + bandMargin &&
+                        (cand.start + cand.size) >= bestCluster.minAxisPos - bandMargin
+                    ratio in 0.58f..1.72f && overlapsBand
                 }
 
-                val finalSize: Int
+                val vCluster = clusterSpanCandidates(matchedVertical)
+                val finalWidth: Int
+                val finalHeight: Int
                 val finalTop: Int
-                if (matchedVertical.isNotEmpty()) {
-                    val vTop = matchedVertical.map { it.start }.sorted()[matchedVertical.size / 2]
-                    val vSize = matchedVertical.map { it.size }.sorted()[matchedVertical.size / 2]
-                    finalSize = ((estWidth + vSize) / 2).coerceIn(minBoardSize, minDim)
-                    finalTop = vTop.coerceIn(0, (height - finalSize).coerceAtLeast(0))
+                if (vCluster != null) {
+                    val vSize = vCluster.size.coerceIn(minBoardH, maxBoardH)
+                    // Unify to exact square only when width & height match within 4%; otherwise preserve true rectangular shape
+                    if (abs(estWidth - vSize) <= maxOf(estWidth, vSize) * 0.04f) {
+                        val unified = ((estWidth + vSize) / 2).coerceIn(minBoardW, minDim)
+                        finalWidth = unified
+                        finalHeight = unified
+                    } else {
+                        finalWidth = estWidth.coerceIn(minBoardW, width)
+                        finalHeight = vSize.coerceIn(minBoardH, height)
+                    }
+                    finalTop = vCluster.start.coerceIn(0, (height - finalHeight).coerceAtLeast(0))
                 } else {
-                    finalSize = estWidth.coerceIn(minBoardSize, minDim)
-                    val midY = bestCluster.axisPos
-                    finalTop = (midY - finalSize / 2).coerceIn(0, (height - finalSize).coerceAtLeast(0))
+                    finalWidth = estWidth.coerceIn(minBoardW, minDim)
+                    finalHeight = finalWidth
+                    finalTop = (bestCluster.medianAxisPos - finalHeight / 2).coerceIn(0, (height - finalHeight).coerceAtLeast(0))
                 }
 
-                val finalLeft = estLeft.coerceIn(0, (width - finalSize).coerceAtLeast(0))
-                return Rect(finalLeft, finalTop, finalLeft + finalSize, finalTop + finalSize)
+                val finalLeft = estLeft.coerceIn(0, (width - finalWidth).coerceAtLeast(0))
+                return Rect(finalLeft, finalTop, finalLeft + finalWidth, finalTop + finalHeight)
             }
         }
 
+        // Symmetric vertical-first fallback for wide landscape / HUD-occluded screens
+        val colPixels = IntArray(colSpan)
+        val colScanCandidates = mutableListOf<EdgeSpanCandidate>()
+        val scanStepX = (width / 24).coerceIn(8, 64)
+        for (x in scanLeft until scanRight step scanStepX) {
+            bitmap.getPixels(colPixels, 0, 1, x, scanTop, 1, colSpan)
+            val vEdges = collectColorContrastEdges(colPixels, colSpan, stepY.coerceIn(2, 5), scanTop, minStepY)
+            val vSpan = findBestGridSpan(vEdges, minStepY, maxStepY, minBoardH, maxBoardH, height)
+            if (vSpan != null) {
+                colScanCandidates.add(
+                    EdgeSpanCandidate(
+                        axisPos = x,
+                        start = vSpan.first,
+                        size = vSpan.second,
+                        step = vSpan.third,
+                        regularity = vSpan.fourth
+                    )
+                )
+            }
+        }
+        val vOnlyCluster = clusterSpanCandidates(colScanCandidates)
+        if (vOnlyCluster != null) {
+            val estTop = vOnlyCluster.start.coerceIn(0, (height - minBoardH).coerceAtLeast(0))
+            val estHeight = vOnlyCluster.size.coerceIn(minBoardH, minOf(maxBoardH, height - estTop))
+            val hBandCandidates = rowCandidates.filter { cand ->
+                val ratio = cand.size.toFloat() / estHeight.coerceAtLeast(1).toFloat()
+                cand.axisPos in estTop..(estTop + estHeight) && ratio in 0.58f..1.72f
+            }
+            val hCluster = clusterSpanCandidates(hBandCandidates)
+            val estWidth = if (hCluster != null && abs(hCluster.size - estHeight) > maxOf(hCluster.size, estHeight) * 0.04f) {
+                hCluster.size.coerceIn(minBoardW, width)
+            } else if (hCluster != null) {
+                ((hCluster.size + estHeight) / 2).coerceIn(minBoardW, minDim)
+            } else {
+                estHeight.coerceIn(minBoardW, width)
+            }
+            val estLeft = (hCluster?.start ?: (vOnlyCluster.medianAxisPos - estWidth / 2))
+                .coerceIn(0, (width - estWidth).coerceAtLeast(0))
+            return Rect(estLeft, estTop, estLeft + estWidth, estTop + estHeight)
+        }
+
         if (fallbackBestRow == -1) return null
-        val spanWidth = (fallbackSpanEnd - fallbackSpanStart).coerceAtLeast(minBoardSize)
-        val boardSize = spanWidth.coerceIn(minBoardSize, maxBoardSize)
-        val maxTop = (height - boardSize).coerceAtLeast(0)
-        val maxLeft = (width - boardSize).coerceAtLeast(0)
-        val top = (fallbackBestRow - boardSize / 2).coerceIn(0, maxTop)
+        val spanWidth = (fallbackSpanEnd - fallbackSpanStart).coerceAtLeast(minBoardW)
+        val boardW = spanWidth.coerceIn(minBoardW, minOf(maxBoardW, width))
+        val boardH = boardW.coerceIn(minBoardH, minOf(maxBoardH, height))
+        val maxTop = (height - boardH).coerceAtLeast(0)
+        val maxLeft = (width - boardW).coerceAtLeast(0)
+        val top = (fallbackBestRow - boardH / 2).coerceIn(0, maxTop)
         val left = fallbackSpanStart.coerceIn(0, maxLeft)
-        return Rect(left, top, left + boardSize, top + boardSize)
+        return Rect(left, top, left + boardW, top + boardH)
     }
 
     private data class SpanQuad(
@@ -216,7 +284,7 @@ object ScreenCaptureBoardAnalyzer {
         val fourth: Float
     )
 
-    private fun collectLuminanceEdges(
+    private fun collectColorContrastEdges(
         pixels: IntArray,
         length: Int,
         sampleStep: Int,
@@ -225,14 +293,42 @@ object ScreenCaptureBoardAnalyzer {
     ): IntArray {
         if (length <= sampleStep) return IntArray(0)
         val rawEdges = mutableListOf<Int>()
-        var prevLum = luminance(pixels[0])
-        val mergeDistance = (minSquareStep * 0.45f).toInt().coerceAtLeast(4)
+        var prevPixel = pixels[0]
+        var prevLum = luminance(prevPixel)
+        var prevR = (prevPixel ushr 16) and 0xFF
+        var prevG = (prevPixel ushr 8) and 0xFF
+        var prevB = prevPixel and 0xFF
+        val mergeDistance = (minSquareStep * 0.42f).toInt().coerceAtLeast(4)
 
         var idx = sampleStep
         while (idx < length) {
-            val lum = luminance(pixels[idx])
-            if (abs(lum - prevLum) > 20) {
-                val pos = offsetBase + idx
+            val px = pixels[idx]
+            val r = (px ushr 16) and 0xFF
+            val g = (px ushr 8) and 0xFF
+            val b = px and 0xFF
+            val lum = (r * 77 + g * 150 + b * 29) ushr 8
+            val lumDiff = abs(lum - prevLum)
+            val rgbDiff = (abs(r - prevR) + abs(g - prevG) + abs(b - prevB)) / 3
+            if (lumDiff > 16 || rgbDiff > 15) {
+                var exactIdx = idx
+                val searchStart = (idx - sampleStep + 1).coerceAtLeast(1)
+                for (probe in searchStart..idx) {
+                    val p0 = pixels[probe - 1]
+                    val p1 = pixels[probe]
+                    val r0 = (p0 ushr 16) and 0xFF
+                    val g0 = (p0 ushr 8) and 0xFF
+                    val b0 = p0 and 0xFF
+                    val l0 = (r0 * 77 + g0 * 150 + b0 * 29) ushr 8
+                    val r1 = (p1 ushr 16) and 0xFF
+                    val g1 = (p1 ushr 8) and 0xFF
+                    val b1 = p1 and 0xFF
+                    val l1 = (r1 * 77 + g1 * 150 + b1 * 29) ushr 8
+                    if (abs(l1 - l0) > 16 || (abs(r1 - r0) + abs(g1 - g0) + abs(b1 - b0)) / 3 > 15) {
+                        exactIdx = probe
+                        break
+                    }
+                }
+                val pos = offsetBase + exactIdx
                 if (rawEdges.isEmpty() || pos - rawEdges.last() >= mergeDistance) {
                     rawEdges.add(pos)
                 } else {
@@ -240,6 +336,9 @@ object ScreenCaptureBoardAnalyzer {
                 }
             }
             prevLum = lum
+            prevR = r
+            prevG = g
+            prevB = b
             idx += sampleStep
         }
         return rawEdges.toIntArray()
@@ -326,7 +425,7 @@ object ScreenCaptureBoardAnalyzer {
         return SpanQuad(clampedStart, boardSize, avgStep, spanScore)
     }
 
-    private fun clusterHorizontalCandidates(candidates: List<EdgeSpanCandidate>): EdgeSpanCandidate? {
+    private fun clusterSpanCandidates(candidates: List<EdgeSpanCandidate>): ClusteredSpan? {
         if (candidates.isEmpty()) return null
         var bestGroup: List<EdgeSpanCandidate> = emptyList()
         var bestWeight = -1f
@@ -345,13 +444,14 @@ object ScreenCaptureBoardAnalyzer {
         if (bestGroup.isEmpty()) return null
         val sortedStarts = bestGroup.map { it.start }.sorted()
         val sortedSizes = bestGroup.map { it.size }.sorted()
-        val medianY = (bestGroup.first().axisPos + bestGroup.last().axisPos) / 2
-        return EdgeSpanCandidate(
-            axisPos = medianY,
+        val sortedAxes = bestGroup.map { it.axisPos }.sorted()
+        return ClusteredSpan(
             start = sortedStarts[sortedStarts.size / 2],
             size = sortedSizes[sortedSizes.size / 2],
             step = bestGroup[bestGroup.size / 2].step,
-            regularity = bestGroup.map { it.regularity }.average().toFloat()
+            minAxisPos = sortedAxes.first(),
+            maxAxisPos = sortedAxes.last(),
+            medianAxisPos = sortedAxes[sortedAxes.size / 2]
         )
     }
 
@@ -363,8 +463,9 @@ object ScreenCaptureBoardAnalyzer {
         if (bitmap.isRecycled) return null
         return runCatching {
             val bounds = detectBoardBoundsFromBitmap(bitmap) ?: return null
-            val squareSize = bounds.width() / 8f
-            if (squareSize < 14f) return null
+            val sqW = bounds.width() / 8f
+            val sqH = bounds.height() / 8f
+            if (minOf(sqW, sqH) < 12f) return null
 
             val boardWidth = bounds.width().coerceAtLeast(1)
             val boardHeight = bounds.height().coerceAtLeast(1)
@@ -378,12 +479,14 @@ object ScreenCaptureBoardAnalyzer {
 
             for (displayRow in 0..7) {
                 for (displayCol in 0..7) {
-                    val sqLeft = (displayCol * squareSize).toInt().coerceIn(0, boardWidth - 1)
-                    val sqTop = (displayRow * squareSize).toInt().coerceIn(0, boardHeight - 1)
-                    val sqW = squareSize.toInt().coerceIn(8, boardWidth - sqLeft)
-                    val sqH = squareSize.toInt().coerceIn(8, boardHeight - sqTop)
+                    val sqLeft = (displayCol * sqW).toInt().coerceIn(0, boardWidth - 1)
+                    val sqTop = (displayRow * sqH).toInt().coerceIn(0, boardHeight - 1)
+                    val sqRight = ((displayCol + 1) * sqW).toInt().coerceIn(sqLeft + 4, boardWidth)
+                    val sqBottom = ((displayRow + 1) * sqH).toInt().coerceIn(sqTop + 4, boardHeight)
+                    val cellW = (sqRight - sqLeft).coerceAtLeast(4)
+                    val cellH = (sqBottom - sqTop).coerceAtLeast(4)
 
-                    val detected = analyzeSquare(boardPixels, boardWidth, sqLeft, sqTop, sqW, sqH)
+                    val detected = analyzeSquare(boardPixels, boardWidth, sqLeft, sqTop, cellW, cellH)
                     if (detected != null) {
                         detectedSquares.add(
                             RawDetectedSquare(
@@ -427,7 +530,12 @@ object ScreenCaptureBoardAnalyzer {
                 sourcePackage = sourcePackage,
                 detectionMethod = DetectionMethod.SCREEN_CAPTURE,
                 fen = fen,
-                pieceCount = pieceCount
+                pieceCount = pieceCount,
+                gridGeometry = com.example.chess.BoardGridGeometry(
+                    bounds = bounds,
+                    squareWidthPx = sqW,
+                    squareHeightPx = sqH
+                )
             )
         }.getOrNull()
     }
@@ -443,13 +551,16 @@ object ScreenCaptureBoardAnalyzer {
         // Sample 4 outer corners as square background reference
         val padX = (width * 0.10f).toInt().coerceAtLeast(1)
         val padY = (height * 0.10f).toInt().coerceAtLeast(1)
-        val cornerLums = intArrayOf(
-            luminance(pixels[(top + padY) * stride + (left + padX)]),
-            luminance(pixels[(top + padY) * stride + (left + width - 1 - padX)]),
-            luminance(pixels[(top + height - 1 - padY) * stride + (left + padX)]),
-            luminance(pixels[(top + height - 1 - padY) * stride + (left + width - 1 - padX)])
+        val cornerPixels = intArrayOf(
+            pixels[(top + padY) * stride + (left + padX)],
+            pixels[(top + padY) * stride + (left + width - 1 - padX)],
+            pixels[(top + height - 1 - padY) * stride + (left + padX)],
+            pixels[(top + height - 1 - padY) * stride + (left + width - 1 - padX)]
         )
-        val bgLum = cornerLums.average().toInt()
+        val bgLum = cornerPixels.map { luminance(it) }.average().toInt()
+        val bgR = cornerPixels.map { (it ushr 16) and 0xFF }.average().toInt()
+        val bgG = cornerPixels.map { (it ushr 8) and 0xFF }.average().toInt()
+        val bgB = cornerPixels.map { it and 0xFF }.average().toInt()
 
         val grid = 12
         var fgCount = 0
@@ -469,8 +580,13 @@ object ScreenCaptureBoardAnalyzer {
             val rowOffset = py * stride
             for (gx in 0 until grid) {
                 val px = left + ((gx + 0.5f) / grid * width).toInt().coerceIn(0, width - 1)
-                val lum = luminance(pixels[rowOffset + px])
-                if (abs(lum - bgLum) > 28) {
+                val pixel = pixels[rowOffset + px]
+                val pr = (pixel ushr 16) and 0xFF
+                val pg = (pixel ushr 8) and 0xFF
+                val pb = pixel and 0xFF
+                val lum = (pr * 77 + pg * 150 + pb * 29) ushr 8
+                val rgbDiff = (abs(pr - bgR) + abs(pg - bgG) + abs(pb - bgB)) / 3
+                if (abs(lum - bgLum) > 26 || rgbDiff > 24) {
                     fgCount++
                     fgLumSum += lum
                     if (gx < grid / 2) leftMass++ else rightMass++
